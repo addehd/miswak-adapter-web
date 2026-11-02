@@ -41,3 +41,5 @@ pre{background:#10131a;border:1px solid #2a2f38;border-radius:6px;padding:8px;fo
 #fitTable tr.s1 .dot { background: #e0a800; } #fitTable tr.s2 .dot { background: #e53935; }
 #fitTable tr.s2 td.v { color: #ff8a80; } #fitTable tr.s1 td.v { color: #ffd54f; }
 .chk { display: block; margin: 8px 0 2px; font-size: 13px; cursor: pointer; }
+.models{font-size:13px;margin:0 0 8px;color:#9fb0c8}
+.models a{color:#8ab4f8;font-weight:600}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Träbänk med hylla – parametric 3D bench</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=3">
+<script type="importmap">
+{ "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/addons/"
+} }
+</script>
+</head>
+<body>
+<main>
+  <section id="viewer">
+    <canvas id="c"></canvas>
+    <div id="viewbar">
+      <button data-view="iso">Iso</button><button data-view="front">Front</button>
+      <button data-view="side">Side</button><button data-view="top">Top</button>
+      <label class="toggle"><input type="checkbox" id="explode"> Exploded</label>
+      <label class="toggle"><input type="checkbox" id="plugs" checked> Plugs</label>
+    </div>
+    <div id="dims"></div>
+    <div id="err" role="alert"></div>
+  </section>
+  <aside id="panel">
+    <nav id="models" hidden>Other models: <a href="../">← Miswak toothbrush adapter</a></nav>
+    <script>if (/\/bench\/(index\.html)?$/.test(location.pathname)) document.getElementById('models').hidden = false;</script>
+    <h1>Träbänk med hylla</h1>
+    <p class="sub">Wooden bench with lower shelf · pine/spruce · all sizes in mm</p>
+    <div id="sliders"></div>
+    <div class="row">
+      <button id="reset">Reset to drawing</button>
+      <button id="stl">Export STL</button>
+      <button id="glb">Export GLB</button>
+    </div>
+    <div id="warnings"></div>
+    <h2>Cut list</h2>
+    <table id="cutlist"></table>
+  </aside>
+</main>
+<script>
+// Visible error reporting: shows a message if modules/WebGL fail instead of a blank view.
+(function () {
+  function show(msg) { var e = document.getElementById('err'); if (e && !e.textContent) { e.textContent = msg; e.className = 'show'; } }
+  window.__benchError = show;
+  window.addEventListener('error', function (ev) { show('Could not draw the bench: ' + String(ev.message || 'script failed to load').replace(/\.$/, '') + '. Try reloading, or a newer browser.'); }, true);
+  window.addEventListener('unhandledrejection', function (ev) { show('Could not draw the bench: ' + (ev.reason && ev.reason.message || ev.reason)); });
+  if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) {
+    show('This browser does not support import maps (needed for the 3D view). Please update it (Safari 16.4+, Chrome 89+, Firefox 108+).');
+  }
+  setTimeout(function () { if (!(window.bench && window.bench.ready)) show('The 3D view did not start (modules or WebGL failed). Try reloading the page.'); }, 10000);
+})();
+</script>
+<script type="module" src="js/main.js?v=2"></script>
+</body>
+</html>
