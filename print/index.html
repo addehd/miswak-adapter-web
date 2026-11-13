@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magic Stick: print-ready files (v5.1)</title><style>
+body{font-family:system-ui,sans-serif;max-width:900px;margin:2em auto;padding:0 1em;color:#222;line-height:1.45}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #ccc;padding:5px 8px;text-align:left;vertical-align:top}
+a.dl{display:inline-block;background:#1565c0;color:#fff;padding:5px 12px;border-radius:6px;text-decoration:none;font-weight:600}
+img{max-width:100%;border:1px solid #ddd;margin:8px 0}code{background:#f3f3f3;padding:1px 4px}li{margin:4px 0}.note{background:#fff4dd;padding:8px 12px;border-radius:6px}</style></head><body>
+<p><a href="../">← 3D viewer</a> · <a href="../fit-test/">Virtual fit test</a></p>
+<h1>Magic Stick: print-ready files (v5.1)</h1>
+<p>Manual miswak adapter, sleek profile: one straight taper from Ø8 into the bend, one gentle curve into the round head, Ø3.9 neck. All STLs are already in print orientation, in mm.</p>
+<h2>Files</h2>
+<table><tr><th>Print order</th><th>File</th><th>Orientation / supports</th><th>Size</th></tr>
+<tr><td>1. Thread test</td><td><a class="dl" href="thread-test-head.stl" download>thread-test-head.stl</a></td><td>Disc down. No supports.</td><td>Ø12 × 10.1 mm, 0.41 cm³</td></tr>
+<tr><td>1. Thread test</td><td><a class="dl" href="thread-test-cap.stl" download>thread-test-cap.stl</a></td><td>Mouth down. No supports. Same file as the real cap.</td><td>Ø12.4 × 6.9 mm, 0.38 cm³</td></tr>
+<tr><td>2. Adapter</td><td><a class="dl" href="magic-stick-manual-adapter-v5.1.stl" download>magic-stick-manual-adapter-v5.1.stl</a></td><td>Lying flat as exported. Tree supports on the build plate only; 5 mm brim.</td><td>129.5 × 21.0 × 8.2 mm, 4.05 cm³ (~5 g PETG)</td></tr>
+<tr><td>3. Cap</td><td><a class="dl" href="magic-stick-cap-v5.1.stl" download>magic-stick-cap-v5.1.stl</a></td><td>Mouth down. No supports.</td><td>Ø12.4 × 6.9 mm, 0.38 cm³</td></tr>
+</table>
+<h2>Settings (PETG, 0.4 mm nozzle)</h2>
+<ul>
+<li><b>Layer height:</b> 0.12 mm (best thread), up to 0.16 mm.</li>
+<li><b>Strength:</b> 5 walls (or 100 % infill), 5 top/bottom layers. The neck is solid either way.</li>
+<li><b>Supports (adapter only):</b> on, tree/organic, <i>on build plate only</i>, top Z distance 0.2 mm. The handle and neck float 0.1–2.2 mm above the bed; only the head flat (~20 mm²) touches it, so supports run under the whole handle. Add a 5 mm outer brim for adhesion.</li>
+<li><b>Temperature:</b> 240–250 °C nozzle, 70–80 °C bed, part cooling 30–50 %, outer walls ~30 mm/s.</li>
+<li><b>Thin walls:</b> keep Arachne / "detect thin walls" on (default in Orca, Prusa, Cura 5). The collet finger tips taper to 0.73 mm.</li>
+<li><b>Same filament</b> for adapter and cap.</li>
+</ul>
+<h2>Check before the full print</h2>
+<ol>
+<li>Print the two thread-test parts. The cap should spin on by hand for ~4 turns, then tighten for about 1 more turn and stop.</li>
+<li>Too tight? Your printer runs oversize: in the viewer raise <i>Thread clearance</i> to 0.5 and re-download. Wobbly? Lower it to 0.3.</li>
+<li>Then print the adapter and cap. Push a 5 mm miswak in about 8 mm, screw the cap on until it stops. Don't force past the stop.</li>
+</ol>
+<p class="note"><b>Strength:</b> 21.5 MPa in the neck at 5 N on the stick (about 2× margin in PETG), 43 MPa at 10 N (hard brushing is marginal). Brush with normal pressure.</p>
+<h2>Preview</h2>
+<a href="preview-full.png"><img src="preview-full.png" alt="Adapter, four views"></a>
+<p>Source: <code>miswak_adapter.py</code> v5.1 (Python, manifold3d) with the Kotlin port matching it (IoU 0.997 adapter, 0.996 cap).</p>
+</body></html>

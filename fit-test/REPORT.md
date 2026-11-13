@@ -1,5 +1,6 @@
 # Virtual fit test (trimesh + manifold3d) - Oct 28 2026
 Verdict v1 (as printed before): FAILS. v2 (now in miswak_adapter.py + exported STLs): FITS, grip OK; tolerance safe -0.15..+0.10 mm, marginal +0.15.
+v5.1 (Nov 13 2026, neck Ø3.9 + cap outer side reshaped for a 0.95 mm min wall; thread/cone/cap thread untouched): sweep_final.csv identical to v5 (max diff 1.6e-7 mm3); cone tolerance unchanged (0.8/1.1/1.6); coupons watertight (head 414 mm3, cap 384 mm3); min clearance gap 0.005 mm.
 v5 (Nov 12 2026, sleek body: straight Ø8 cone + one concave arc, neck Ø3.6; body x<10 only): sweep_final.csv rerun identical to v4 to 4 decimals (only last-digit float noise): 0.000 mm3 to z0 1.9, cone contact z0 1.6 at 0.25 mm3, 11.17 mm3 at seat z0 0.5; cone tolerance unchanged (0.8/1.1/1.6); coupons unchanged; min clearance gap 0.006 mm.
 v4 (Oct 29 2026, R2.5 neck-to-head fillet, body x<10 only): sweep_final.csv rerun is byte-identical to v3/v2 (0.000 mm3 to z0 1.9, cone contact z0~1.6 at 0.25 mm3, 11.17 mm3 at seat z0 0.5); cone tolerance unchanged (first contact z0 0.8/1.1/1.6 for d -0.15/-0.10/0); coupons watertight; min clearance gap 0.006 mm.
 

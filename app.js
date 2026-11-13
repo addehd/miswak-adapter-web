@@ -7,7 +7,7 @@ const status = (t, err = false) => { const e = $('#status'); e.textContent = t; 
 
 // ---------- parameter spec (names = Kotlin Params fields) ----------
 const SPEC = [
-  { g: 'main', n: 'neckD', l: 'Neck diameter', min: 2.5, max: 8, step: 0.1, d: 3.6 },
+  { g: 'main', n: 'neckD', l: 'Neck diameter', min: 2.5, max: 8, step: 0.1, d: 3.9 },
   { g: 'main', n: 'miswakD', l: 'Miswak stick diameter', min: 3, max: 9, step: 0.1, d: 5 },
   { g: 'main', n: 'threadPitch', l: 'Thread pitch', min: 0.8, max: 2.5, step: 0.05, d: 1.25 },
   { g: 'main', n: 'threadClear', l: 'Thread clearance', min: 0, max: 0.6, step: 0.05, d: 0.4 },
