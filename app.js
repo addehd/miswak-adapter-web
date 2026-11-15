@@ -6,7 +6,10 @@ const $ = (s) => document.querySelector(s);
 const status = (t, err = false) => { const e = $('#status'); e.textContent = t; e.classList.toggle('err', err); };
 
 // ---------- parameter spec (names = Kotlin Params fields) ----------
+// v5.2 size presets (mirror of SIZES in miswak_adapter.py / Params.kt): body only, thread/cone/bore/cap identical
+const SIZES = { 0: { k: 'S', handleDBottom: 6.0, neckD: 3.5 }, 1: { k: 'M', handleDBottom: 7.0, neckD: 3.7 }, 2: { k: 'L', handleDBottom: 8.0, neckD: 3.9 } };
 const SPEC = [
+  { g: 'main', n: 'size', ui: true, l: 'Size', type: 'select', opts: [[0, 'S – slim (Ø6 handle, Ø3.5 neck)'], [1, 'M – medium (Ø7, Ø3.7)'], [2, 'L – v5.1 (Ø8, Ø3.9)']], d: 2 },
   { g: 'main', n: 'neckD', l: 'Neck diameter', min: 2.5, max: 8, step: 0.1, d: 3.9 },
   { g: 'main', n: 'miswakD', l: 'Miswak stick diameter', min: 3, max: 9, step: 0.1, d: 5 },
   { g: 'main', n: 'threadPitch', l: 'Thread pitch', min: 0.8, max: 2.5, step: 0.05, d: 1.25 },
@@ -53,7 +56,7 @@ async function loadKotlin() {
 }
 
 function build(kind) {
-  for (const s of SPEC) K.setParam(s.n, Number(vals[s.n]));
+  for (const s of SPEC) if (!s.ui) K.setParam(s.n, Number(vals[s.n]));
   const t0 = performance.now();
   K.generate(kind);
   let pos, idx;
@@ -193,7 +196,7 @@ addEventListener('resize', resize);
 const fit = { tol: 0 };
 function updateFit() {
   if (!K) return;
-  for (const s of SPEC) K.setParam(s.n, Number(vals[s.n]));
+  for (const s of SPEC) if (!s.ui) K.setParam(s.n, Number(vals[s.n]));
   const el = (mode === 'electric') || ((mode === 'assembled' || mode === 'exploded') && variant === 'electric');
   const rows = JSON.parse(K.fitCheckJson(fit.tol, el));
   const worst = Math.max(...rows.map((r) => r.s));
@@ -239,7 +242,11 @@ function makeUI() {
     if (s.type === 'select') {
       c.innerHTML = `<div class="top"><label>${s.l}</label><select id="p_${s.n}">${s.opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>`;
       groups[s.g].appendChild(c);
-      c.querySelector('select').addEventListener('change', (e) => { vals[s.n] = Number(e.target.value); schedule(); });
+      c.querySelector('select').addEventListener('change', (e) => {
+        vals[s.n] = Number(e.target.value);
+        if (s.n === 'size') applySize(vals.size);
+        schedule();
+      });
     } else {
       c.innerHTML = `<div class="top"><label>${s.l}</label><input type="number" id="n_${s.n}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.d}"></div><input type="range" id="r_${s.n}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.d}">`;
       groups[s.g].appendChild(c);
@@ -275,6 +282,15 @@ function makeUI() {
   $('#section').addEventListener('change', (e) => setSection(e.target.checked));
 }
 
+function applySize(i) {
+  const z = SIZES[i]; if (!z) return;
+  for (const n of ['handleDBottom', 'neckD']) { vals[n] = z[n]; const r = $('#r_' + n), x = $('#n_' + n); if (r) { r.value = z[n]; x.value = z[n]; } }
+}
+function sizeTag() {
+  for (const i in SIZES) if (SIZES[i].handleDBottom === Number(vals.handleDBottom) && SIZES[i].neckD === Number(vals.neckD)) return SIZES[i].k;
+  return 'custom';
+}
+
 // ---------- binary STL (print orientation as in the Python generator) ----------
 function stlBytes(part) {
   const { pos, idx, kind } = part;
@@ -308,7 +324,7 @@ function download(kind) {
     const bytes = stlBytes(part);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([bytes], { type: 'model/stl' }));
-    a.download = kind === 'cap' ? 'cap.stl' : `${kind}_adapter.stl`;
+    a.download = kind === 'cap' ? 'cap.stl' : kind === 'manual' ? `manual_adapter_${sizeTag()}.stl` : `${kind}_adapter.stl`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   } catch (e) { status('STL export failed: ' + e.message, true); }
@@ -316,6 +332,11 @@ function download(kind) {
 
 // ---------- boot ----------
 resize(); makeUI();
+{ // ?size=S|M|L opens that size directly (isolated view links)
+  const q = (new URLSearchParams(location.search).get('size') || '').toUpperCase();
+  const i = Object.keys(SIZES).find((k) => SIZES[k].k === q);
+  if (i !== undefined) { vals.size = Number(i); $('#p_size').value = i; applySize(vals.size); }
+}
 try {
   await loadKotlin();
   status('Kotlin/Wasm module loaded');

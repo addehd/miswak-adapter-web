@@ -1,17 +1,19 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Magic Stick: print-ready files (v5.1)</title><style>
+<title>Magic Stick: print-ready files (v5.2, sizes S / M / L)</title><style>
 body{font-family:system-ui,sans-serif;max-width:900px;margin:2em auto;padding:0 1em;color:#222;line-height:1.45}
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #ccc;padding:5px 8px;text-align:left;vertical-align:top}
 a.dl{display:inline-block;background:#1565c0;color:#fff;padding:5px 12px;border-radius:6px;text-decoration:none;font-weight:600}
 img{max-width:100%;border:1px solid #ddd;margin:8px 0}code{background:#f3f3f3;padding:1px 4px}li{margin:4px 0}.note{background:#fff4dd;padding:8px 12px;border-radius:6px}</style></head><body>
 <p><a href="../">← 3D viewer</a> · <a href="../fit-test/">Virtual fit test</a></p>
-<h1>Magic Stick: print-ready files (v5.1)</h1>
-<p>Manual miswak adapter, sleek profile: one straight taper from Ø8 into the bend, one gentle curve into the round head, Ø3.9 neck. All STLs are already in print orientation, in mm.</p>
+<h1>Magic Stick: print-ready files (v5.2, sizes S / M / L)</h1>
+<p>Manual miswak adapter, sleek profile: one straight taper into the bend, one gentle curve into the round head. Three sizes, same head, thread and cap, so one cap and the same 5 mm miswak fit all three. All STLs are already in print orientation, in mm. (<code>magic-stick-manual-adapter-v5.1.stl</code> = size L.)</p>
 <h2>Files</h2>
 <table><tr><th>Print order</th><th>File</th><th>Orientation / supports</th><th>Size</th></tr>
 <tr><td>1. Thread test</td><td><a class="dl" href="thread-test-head.stl" download>thread-test-head.stl</a></td><td>Disc down. No supports.</td><td>Ø12 × 10.1 mm, 0.41 cm³</td></tr>
 <tr><td>1. Thread test</td><td><a class="dl" href="thread-test-cap.stl" download>thread-test-cap.stl</a></td><td>Mouth down. No supports. Same file as the real cap.</td><td>Ø12.4 × 6.9 mm, 0.38 cm³</td></tr>
-<tr><td>2. Adapter</td><td><a class="dl" href="magic-stick-manual-adapter-v5.1.stl" download>magic-stick-manual-adapter-v5.1.stl</a></td><td>Lying flat as exported. Tree supports on the build plate only; 5 mm brim.</td><td>129.5 × 21.0 × 8.2 mm, 4.05 cm³ (~5 g PETG)</td></tr>
+<tr><td>2. Adapter <b>L</b> (v5.1)</td><td><a class="dl" href="magic-stick-manual-adapter-L.stl" download>magic-stick-manual-adapter-L.stl</a><br><a href="../?size=L">view L</a></td><td>Lying flat as exported. Tree supports on the build plate only; 5 mm brim.</td><td>Handle Ø8 → neck Ø3.9 · 129.5 × 21.0 × 8.2 mm, 4.05 cm³ (~5.1 g) · 21.5 MPa at 5 N (2.1×)</td></tr>
+<tr><td>2. Adapter <b>M</b></td><td><a class="dl" href="magic-stick-manual-adapter-M.stl" download>magic-stick-manual-adapter-M.stl</a><br><a href="../?size=M">view M</a></td><td>Same as L.</td><td>Handle Ø7 → neck Ø3.7 · 129.0 × 20.5 × 8.2 mm, 3.36 cm³ (~4.3 g) · 25.1 MPa at 5 N (1.8×)</td></tr>
+<tr><td>2. Adapter <b>S</b></td><td><a class="dl" href="magic-stick-manual-adapter-S.stl" download>magic-stick-manual-adapter-S.stl</a><br><a href="../?size=S">view S</a></td><td>Same as L.</td><td>Handle Ø6 → neck Ø3.5 · 128.5 × 20.0 × 8.2 mm, 2.76 cm³ (~3.5 g) · 33.0 MPa at 5 N (1.4×): light brushing only</td></tr>
 <tr><td>3. Cap</td><td><a class="dl" href="magic-stick-cap-v5.1.stl" download>magic-stick-cap-v5.1.stl</a></td><td>Mouth down. No supports.</td><td>Ø12.4 × 6.9 mm, 0.38 cm³</td></tr>
 </table>
 <h2>Settings (PETG, 0.4 mm nozzle)</h2>
@@ -29,8 +31,11 @@ img{max-width:100%;border:1px solid #ddd;margin:8px 0}code{background:#f3f3f3;pa
 <li>Too tight? Your printer runs oversize: in the viewer raise <i>Thread clearance</i> to 0.5 and re-download. Wobbly? Lower it to 0.3.</li>
 <li>Then print the adapter and cap. Push a 5 mm miswak in about 8 mm, screw the cap on until it stops. Don't force past the stop.</li>
 </ol>
-<p class="note"><b>Strength:</b> 21.5 MPa in the neck at 5 N on the stick (about 2× margin in PETG), 43 MPa at 10 N (hard brushing is marginal). Brush with normal pressure.</p>
+<p class="note"><b>Strength</b> (5 N on the stick, worst case, PETG yield ~45–50 MPa): L 21.5 MPa (2.1×), M 25.1 MPa (1.8×), S 33.0 MPa (1.4×, light brushing only). At 10 N: L 43, M 50, S 66 MPa. Walls are the same in all sizes (the body is solid; thinnest spots are the collet finger tips 0.73 mm and the cap 0.86 mm).</p>
 <h2>Preview</h2>
-<a href="preview-full.png"><img src="preview-full.png" alt="Adapter, four views"></a>
-<p>Source: <code>miswak_adapter.py</code> v5.1 (Python, manifold3d) with the Kotlin port matching it (IoU 0.997 adapter, 0.996 cap).</p>
+<a href="render-sizes.png"><img src="render-sizes.png" alt="Rendered S, M, L (back to front: S, M, L)"></a>
+<a href="render-L.png"><img src="render-L.png" alt="Rendered size L with cap"></a>
+<a href="sizes-front.png"><img src="sizes-front.png" alt="Sizes S, M, L front view"></a>
+<a href="preview-full.png"><img src="preview-full.png" alt="Adapter L, four views"></a>
+<p>Source: <code>miswak_adapter.py</code> v5.1 (Python, manifold3d) with the Kotlin port matching it (IoU 0.997 L, 0.997 M, 0.996 S, 0.996 cap).</p>
 </body></html>
