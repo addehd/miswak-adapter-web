@@ -87,6 +87,61 @@ const grid = new THREE.GridHelper(200, 20, 0x39404c, 0x262b34); grid.rotation.x 
 const group = new THREE.Group(); scene.add(group);
 const matBody = new THREE.MeshStandardMaterial({ color: 0xd9b27a, roughness: 0.55, metalness: 0.05 });
 const matCap = new THREE.MeshStandardMaterial({ color: 0x6fa8dc, roughness: 0.45, metalness: 0.05 });
+// v5.3 colourways (shaft = adapter, top = cap) + a procedural miswak stick (Salvadora persica twig) seated in the bore
+const COLOURWAYS = { sand: { body: 0xd9b27a, cap: 0x6fa8dc }, green: { body: 0x2f9e4f, cap: 0xf06a1a } };
+function setColourway(k) { const c = COLOURWAYS[k] || COLOURWAYS.sand; matBody.color.setHex(c.body); matCap.color.setHex(c.cap); colourway.k = k; }
+const colourway = { k: 'sand' };
+const matStick = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0 });
+const matFibre = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: THREE.DoubleSide });
+function rng32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Port of render/miswak_stick.py. Model frame (mm): axis +X from the head axis (xe,ye,ze); bottom of the stick = bore bottom.
+function buildStick(xe, ye, ze, D, stubLen, boreDepth, capTopX, exposed = 21, bristleLen = 10) {
+  const rnd = rng32(7), R = D / 2, x0 = xe + stubLen - boreDepth;
+  const uEnd = capTopX - x0 + exposed, uBody = uEnd - bristleLen + 2, capU = capTopX - x0;
+  const nu = Math.floor(uBody / 0.25) + 1, nth = 40, P = [], C = [], F = [];
+  const cy = (u) => sstep(capU + 1, capU + 9, u) * (0.18 * Math.sin(u * 0.11 + 0.6)), cz = (u) => sstep(capU + 1, capU + 9, u) * (0.14 * Math.sin(u * 0.09 + 2.0));
+  const p1 = rnd() * 6.28, p2 = rnd() * 6.28;
+  for (let i = 0; i < nu; i++) {
+    const u = Math.min(i * 0.25, uBody);
+    const r0 = R * (1 - 0.035 * u / uEnd) * (1 - 0.10 * sstep(uBody - 3.5, uBody, u));
+    for (let j = 0; j < nth; j++) {
+      const th = 2 * Math.PI * j / nth;
+      const r = r0 + 0.03 * Math.sin(7 * th + p1 + 0.012 * u) + 0.02 * Math.sin(13 * th + p2) + 0.012 * Math.sin(23 * th + 0.2 * u);
+      P.push(x0 + u, ye + cy(u) + r * Math.cos(th), ze + cz(u) + r * Math.sin(th));
+      const peel = sstep(0.05, 0.95, Math.min(1, Math.max(0, sstep(capU + 5, capU + 12, u) + 0.25 * Math.sin(5 * th + u * 0.5))));
+      const st = 0.5 + 0.3 * Math.sin(9 * th + p1) + 0.2 * Math.sin(17 * th + 0.4 * u), g = 0.5 + 0.5 * Math.sin(3 * th + u * 1.3);
+      const b = [0.72 - 0.18 * st, 0.54 - 0.16 * st, 0.33 - 0.11 * st], w = [0.86 - 0.10 * g, 0.70 - 0.12 * g, 0.47 - 0.11 * g];
+      for (let k = 0; k < 3; k++) C.push(b[k] * (1 - peel) + w[k] * peel);
+    }
+  }
+  for (let i = 0; i < nu - 1; i++) for (let j = 0; j < nth; j++) {
+    const a = i * nth + j, b = i * nth + (j + 1) % nth, c = (i + 1) * nth + j, d = (i + 1) * nth + (j + 1) % nth; F.push(a, c, b, b, c, d);
+  }
+  const lin = (c) => c.map((v) => Math.pow(v, 2.2)); // vertex colours are linear in three.js
+  const toGeo = (pos, col, idx) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+  const bodyGeo = toGeo(P, lin(C), F);
+  // fibres: frayed bristles fanning out of the end
+  const BP = [], BC = [], BF = [], u0 = uBody - 1.2, seg = 12, sides = 4, nS = 260;
+  for (let s = 0; s < nS; s++) {
+    const a0 = rnd() * 6.283, r0 = s > nS * 0.55 ? R * (0.55 + 0.33 * rnd()) : R * 0.8 * Math.sqrt(rnd());
+    const L = (uEnd - u0) * (0.7 + 0.33 * rnd()), fan = 0.15 + 0.4 * rnd(), curl = (rnd() - 0.5) * 1.4, lean = (rnd() - 0.5) * 0.3, rad = 0.09 + 0.045 * rnd(), shade = 0.88 + 0.18 * rnd();
+    const pts = [];
+    for (let k = 0; k <= seg; k++) {
+      const t = k / seg, uu = u0 + L * t, rr = r0 * (1 + fan * Math.pow(t, 1.4)), an = a0 + 0.1 * t * curl;
+      pts.push([x0 + uu, ye + cy(Math.min(uu, uBody)) + rr * Math.cos(an) + lean * t * t, ze + cz(Math.min(uu, uBody)) + rr * Math.sin(an)]);
+    }
+    const base = BP.length / 3;
+    for (let k = 0; k <= seg; k++) {
+      const rk = rad * (1 - 0.65 * Math.pow(k / seg, 1.5)) + 0.01, t = k / seg;
+      for (let q = 0; q < sides; q++) { const ph = 2 * Math.PI * q / sides; BP.push(pts[k][0], pts[k][1] + rk * Math.cos(ph), pts[k][2] + rk * Math.sin(ph)); BC.push(...lin([(0.82 + 0.08 * t) * shade, (0.68 + 0.10 * t) * shade, (0.46 + 0.09 * t) * shade])); }
+    }
+    for (let k = 0; k < seg; k++) for (let q = 0; q < sides; q++) { const a = base + k * sides + q, b = base + k * sides + (q + 1) % sides, c = base + (k + 1) * sides + q, d = base + (k + 1) * sides + (q + 1) % sides; BF.push(a, c, b, b, c, d); }
+  }
+  return { body: bodyGeo, fibres: toGeo(BP, BC, BF) };
+}
+const miswakOpt = { on: true };
+const stick = { geo: null, key: '', shown: false };
 
 function toGeometry(part) {
   let g = new THREE.BufferGeometry();
@@ -135,7 +190,7 @@ function refresh() {
 }
 
 function render() {
-  while (group.children.length) { const o = group.children.pop(); o.geometry.dispose(); }
+  while (group.children.length) { const o = group.children.pop(); if (o.material !== matStick && o.material !== matFibre) o.geometry.dispose(); }
   const kinds = partsFor(mode);
   current = {};
   let tris = 0, ms = 0;
@@ -148,6 +203,17 @@ function render() {
     }
     group.add(mesh); current[k] = part;
   }
+  // miswak stick: only with the manual adapter (the electric socket has a placeholder bore)
+  const hk = (mode === 'manual' || ((mode === 'assembled' || mode === 'exploded') && variant === 'manual')) ? cache.manual : null;
+  if (miswakOpt.on && hk) {
+    const hi = hk.info, ci = cache.cap && (mode === 'assembled' || mode === 'exploded') ? cache.cap.info : null;
+    const fT = hi.fingerTipR || vals.fingerTipR, stubLen = vals.threadLen + (vals.coneBaseR - fT) / Math.tan(THREE.MathUtils.degToRad(vals.coneAngle));
+    const capH = ci ? ci.bounds[5] - ci.bounds[2] : 6.9, capTop = hi.xe + (ci ? ci.capDelta : 0.5) + capH;
+    const key = [hi.xe, hi.ye, hi.ze, vals.miswakD, stubLen, vals.boreDepth, capTop].map((v) => (+v).toFixed(2)).join();
+    if (!stick.geo || stick.key !== key) { stick.geo = buildStick(hi.xe, hi.ye, hi.ze, Number(vals.miswakD), stubLen, Number(vals.boreDepth), capTop); stick.key = key; }
+    group.add(new THREE.Mesh(stick.geo.body, matStick), new THREE.Mesh(stick.geo.fibres, matFibre));
+    stick.shown = true;
+  } else stick.shown = false;
   const box = new THREE.Box3().setFromObject(group);
   if (!framed) {
     const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).length();
@@ -216,7 +282,7 @@ function updateFit() {
 const clipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 renderer.localClippingEnabled = true;
 function setSection(on) {
-  for (const m of [matBody, matCap]) { m.clippingPlanes = on ? [clipPlane] : []; m.side = on ? THREE.DoubleSide : THREE.FrontSide; m.needsUpdate = true; }
+  for (const m of [matBody, matCap, matStick, matFibre]) { m.clippingPlanes = on ? [clipPlane] : []; m.side = on ? THREE.DoubleSide : THREE.FrontSide; m.needsUpdate = true; }
   section.on = on;
   updateClip();
 }
@@ -280,6 +346,8 @@ function makeUI() {
   const tr = $('#tol'), tv = $('#tolv');
   tr.addEventListener('input', () => { fit.tol = Number(tr.value); tv.textContent = (fit.tol > 0 ? '+' : fit.tol < 0 ? '−' : '±') + Math.abs(fit.tol).toFixed(2); updateFit(); });
   $('#section').addEventListener('change', (e) => setSection(e.target.checked));
+  $('#miswak').addEventListener('change', (e) => { miswakOpt.on = e.target.checked; render(); });
+  $('#colourway').addEventListener('change', (e) => setColourway(e.target.value));
 }
 
 function applySize(i) {
@@ -331,17 +399,22 @@ function download(kind) {
 }
 
 // ---------- boot ----------
-resize(); makeUI();
+resize(); makeUI(); $('#p_size').value = String(vals.size);
 { // ?size=S|M|L opens that size directly (isolated view links)
   const q = (new URLSearchParams(location.search).get('size') || '').toUpperCase();
   const i = Object.keys(SIZES).find((k) => SIZES[k].k === q);
   if (i !== undefined) { vals.size = Number(i); $('#p_size').value = i; applySize(vals.size); }
 }
+{ // ?colour=green|sand and ?miswak=0 (shareable views)
+  const qp = new URLSearchParams(location.search), c = (qp.get('colour') || qp.get('color') || '').toLowerCase();
+  if (COLOURWAYS[c]) { setColourway(c); $('#colourway').value = c; }
+  if (qp.get('miswak') === '0') { miswakOpt.on = false; $('#miswak').checked = false; }
+}
 try {
   await loadKotlin();
   status('Kotlin/Wasm module loaded');
   refresh();
-  window.miswak = { K, build, stlBytes, vals, refresh, get cache() { return cache; }, setSection: (on) => { $('#section').checked = on; setSection(on); }, setTol: (t) => { const r = $('#tol'); r.value = t; r.dispatchEvent(new Event('input')); }, setMode: (m) => document.querySelector(`#modes [data-mode=${m}]`).click(), setView, camera, controls };
+  window.miswak = { K, build, stlBytes, vals, refresh, get cache() { return cache; }, setColourway, miswakOpt, setSection: (on) => { $('#section').checked = on; setSection(on); }, setTol: (t) => { const r = $('#tol'); r.value = t; r.dispatchEvent(new Event('input')); }, setMode: (m) => document.querySelector(`#modes [data-mode=${m}]`).click(), setView, camera, controls };
 } catch (e) {
   console.error(e);
   const f = $('#fallback'); f.hidden = false;
