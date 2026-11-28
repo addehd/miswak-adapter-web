@@ -96,9 +96,12 @@ const matFibre = new THREE.MeshStandardMaterial({ vertexColors: true, roughness:
 function rng32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Port of render/miswak_stick.py. Model frame (mm): axis +X from the head axis (xe,ye,ze); bottom of the stick = bore bottom.
-function buildStick(xe, ye, ze, D, stubLen, boreDepth, capTopX, exposed = 21, bristleLen = 10) {
+function buildStick(xe, ye, ze, D, stubLen, boreDepth, capTopX, exposed = 21) {
   const rnd = rng32(7), R = D / 2, x0 = xe + stubLen - boreDepth;
-  const uEnd = capTopX - x0 + exposed, uBody = uEnd - bristleLen + 2, capU = capTopX - x0;
+  const exp = Math.max(0, Number(exposed) || 0);
+  // Keep a short bristle tuft even at exposed=0 (just a frayed tip at the cap mouth); shrink it for short sticks.
+  const bristleLen = Math.min(10, Math.max(3, exp * 0.45 + 3));
+  const uEnd = capTopX - x0 + exp, uBody = Math.max(capTopX - x0 + 0.4, uEnd - bristleLen + 2), capU = capTopX - x0;
   const nu = Math.floor(uBody / 0.25) + 1, nth = 40, P = [], C = [], F = [];
   const cy = (u) => sstep(capU + 1, capU + 9, u) * (0.18 * Math.sin(u * 0.11 + 0.6)), cz = (u) => sstep(capU + 1, capU + 9, u) * (0.14 * Math.sin(u * 0.09 + 2.0));
   const p1 = rnd() * 6.28, p2 = rnd() * 6.28;
@@ -140,7 +143,7 @@ function buildStick(xe, ye, ze, D, stubLen, boreDepth, capTopX, exposed = 21, br
   }
   return { body: bodyGeo, fibres: toGeo(BP, BC, BF) };
 }
-const miswakOpt = { on: true };
+const miswakOpt = { on: true, exposed: 21 };  // exposed = mm of stick past the cap (diameter stays MISWAK_D / bore Ø5)
 const stick = { geo: null, key: '', shown: false };
 
 function toGeometry(part) {
@@ -209,8 +212,12 @@ function render() {
     const hi = hk.info, ci = cache.cap && (mode === 'assembled' || mode === 'exploded') ? cache.cap.info : null;
     const fT = hi.fingerTipR || vals.fingerTipR, stubLen = vals.threadLen + (vals.coneBaseR - fT) / Math.tan(THREE.MathUtils.degToRad(vals.coneAngle));
     const capH = ci ? ci.bounds[5] - ci.bounds[2] : 6.9, capTop = hi.xe + (ci ? ci.capDelta : 0.5) + capH;
-    const key = [hi.xe, hi.ye, hi.ze, vals.miswakD, stubLen, vals.boreDepth, capTop].map((v) => (+v).toFixed(2)).join();
-    if (!stick.geo || stick.key !== key) { stick.geo = buildStick(hi.xe, hi.ye, hi.ze, Number(vals.miswakD), stubLen, Number(vals.boreDepth), capTop); stick.key = key; }
+    const key = [hi.xe, hi.ye, hi.ze, vals.miswakD, stubLen, vals.boreDepth, capTop, miswakOpt.exposed].map((v) => (+v).toFixed(2)).join();
+    if (!stick.geo || stick.key !== key) {
+      if (stick.geo) { stick.geo.body.dispose(); stick.geo.fibres.dispose(); }
+      stick.geo = buildStick(hi.xe, hi.ye, hi.ze, Number(vals.miswakD), stubLen, Number(vals.boreDepth), capTop, miswakOpt.exposed);
+      stick.key = key;
+    }
     group.add(new THREE.Mesh(stick.geo.body, matStick), new THREE.Mesh(stick.geo.fibres, matFibre));
     stick.shown = true;
   } else stick.shown = false;
@@ -346,8 +353,18 @@ function makeUI() {
   const tr = $('#tol'), tv = $('#tolv');
   tr.addEventListener('input', () => { fit.tol = Number(tr.value); tv.textContent = (fit.tol > 0 ? '+' : fit.tol < 0 ? '−' : '±') + Math.abs(fit.tol).toFixed(2); updateFit(); });
   $('#section').addEventListener('change', (e) => setSection(e.target.checked));
-  $('#miswak').addEventListener('change', (e) => { miswakOpt.on = e.target.checked; render(); });
+  $('#miswak').addEventListener('change', (e) => { miswakOpt.on = e.target.checked; $('#stickLenRow').style.display = miswakOpt.on ? '' : 'none'; render(); });
   $('#colourway').addEventListener('change', (e) => setColourway(e.target.value));
+  const setExposed = (v) => {
+    v = Math.min(80, Math.max(0, Number(v)));
+    if (!isFinite(v)) return;
+    miswakOpt.exposed = v;
+    const r = $('#r_stickLen'), n = $('#n_stickLen');
+    if (r) r.value = v; if (n && document.activeElement !== n) n.value = v;
+    render();
+  };
+  $('#r_stickLen').addEventListener('input', (e) => { $('#n_stickLen').value = e.target.value; setExposed(e.target.value); });
+  $('#n_stickLen').addEventListener('input', (e) => setExposed(e.target.value));
 }
 
 function applySize(i) {
@@ -405,16 +422,23 @@ resize(); makeUI(); $('#p_size').value = String(vals.size);
   const i = Object.keys(SIZES).find((k) => SIZES[k].k === q);
   if (i !== undefined) { vals.size = Number(i); $('#p_size').value = i; applySize(vals.size); }
 }
-{ // ?colour=green|sand and ?miswak=0 (shareable views)
+{ // ?colour=green|sand, ?miswak=0, ?stick=35 (exposed mm past the cap; shareable)
   const qp = new URLSearchParams(location.search), c = (qp.get('colour') || qp.get('color') || '').toLowerCase();
   if (COLOURWAYS[c]) { setColourway(c); $('#colourway').value = c; }
-  if (qp.get('miswak') === '0') { miswakOpt.on = false; $('#miswak').checked = false; }
+  if (qp.get('miswak') === '0') { miswakOpt.on = false; $('#miswak').checked = false; $('#stickLenRow').style.display = 'none'; }
+  const st = qp.get('stick') ?? qp.get('exposed');
+  if (st !== null && isFinite(Number(st))) {
+    const v = Math.min(80, Math.max(0, Number(st)));
+    miswakOpt.exposed = v;
+    const r = $('#r_stickLen'), n = $('#n_stickLen');
+    if (r) r.value = v; if (n) n.value = v;
+  }
 }
 try {
   await loadKotlin();
   status('Kotlin/Wasm module loaded');
   refresh();
-  window.miswak = { K, build, stlBytes, vals, refresh, get cache() { return cache; }, setColourway, miswakOpt, setSection: (on) => { $('#section').checked = on; setSection(on); }, setTol: (t) => { const r = $('#tol'); r.value = t; r.dispatchEvent(new Event('input')); }, setMode: (m) => document.querySelector(`#modes [data-mode=${m}]`).click(), setView, camera, controls };
+  window.miswak = { K, build, stlBytes, vals, refresh, get cache() { return cache; }, setColourway, miswakOpt, setStickLen: (v) => { const r = $('#r_stickLen'); r.value = v; r.dispatchEvent(new Event('input')); }, setSection: (on) => { $('#section').checked = on; setSection(on); }, setTol: (t) => { const r = $('#tol'); r.value = t; r.dispatchEvent(new Event('input')); }, setMode: (m) => document.querySelector(`#modes [data-mode=${m}]`).click(), setView, camera, controls };
 } catch (e) {
   console.error(e);
   const f = $('#fallback'); f.hidden = false;
