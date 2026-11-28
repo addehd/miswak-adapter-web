@@ -42,10 +42,13 @@
     </div>
     <div class="row"><label>Colourway</label>
       <select id="colourway"><option value="sand">Sand shaft + blue cap</option><option value="green">Green shaft + orange cap</option></select></div>
+    <div class="ctl" id="capRimRow"><div class="top"><label>Cap rim thickness</label><span><input type="number" id="n_capRim" min="1.0" max="3.0" step="0.05" value="2.35" style="width:4.2em"> mm</span></div>
+      <input type="range" id="r_capRim" min="1.0" max="3.0" step="0.05" value="2.35">
+      <p class="note" style="margin:4px 0 0;font-size:12px;opacity:.8">The ring around the stick opening. Default 2.35 mm; 1.0 mm is the PETG / 0.4 mm-nozzle minimum. Thread and the Ø5 mm head bore stay the same. “STL cap” downloads this thickness. End-face height is under Cap (default 0.8 mm, down to 0.4 mm).</p></div>
     <label class="chk"><input type="checkbox" id="miswak" checked> Show miswak stick (seated in the bore, manual adapter)</label>
     <div class="ctl" id="stickLenRow"><div class="top"><label>Miswak length past the cap</label><span><input type="number" id="n_stickLen" min="0" max="80" step="1" value="21" style="width:4.2em"> mm</span></div>
       <input type="range" id="r_stickLen" min="0" max="80" step="1" value="21">
-      <p class="note" style="margin:4px 0 0;font-size:12px;opacity:.8">How far the stick sticks out. The end inside the head stays in the hex bore. Diameter stays Ø5 mm (the size the bore is made for).</p></div>
+      <p class="note" style="margin:4px 0 0;font-size:12px;opacity:.8">How far the stick sticks out. Diameter stays Ø5 mm (the size the bore is made for).</p></div>
     <label class="chk"><input type="checkbox" id="section"> Section view (cut through the head axis)</label>
 
     <section id="fit">

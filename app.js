@@ -35,7 +35,8 @@ const SPEC = [
   { g: 'cap', n: 'capFlutes', l: 'Cap flutes', min: 0, max: 16, step: 1, d: 10 },
   { g: 'cap', n: 'capThreadDepth', l: 'Cap thread depth', min: 3, max: 8, step: 0.5, d: 5 },
   { g: 'cap', n: 'capOdBase', l: 'Cap OD base', min: 11, max: 18, step: 0.1, d: 12.4 },
-  { g: 'cap', n: 'capOdTop', l: 'Cap OD top', min: 9, max: 16, step: 0.1, d: 10.4 },
+  { g: 'cap', n: 'capOdTop', l: 'Cap OD top', min: 7.2, max: 16, step: 0.1, d: 10.4 },
+  { g: 'cap', n: 'capTopLand', l: 'Cap top face (height)', min: 0.4, max: 2.0, step: 0.1, d: 0.8 },
   { g: 'el', n: 'stemD', l: 'Stem Ø (electric)', min: 6, max: 16, step: 0.1, d: 11 },
   { g: 'el', n: 'stemClear', l: 'Stem clearance', min: 0, max: 0.5, step: 0.05, d: 0.2 },
   { g: 'el', n: 'socketDepth', l: 'Socket depth', min: 8, max: 28, step: 1, d: 18 },
@@ -45,6 +46,26 @@ const SPEC = [
 const GROUPS = { main: null, adv: 'Advanced head / handle', cap: 'Cap', el: 'Electric socket (placeholder)', q: 'Quality' };
 const vals = Object.fromEntries(SPEC.map((s) => [s.n, s.d]));
 const explode = { v: 22 };
+// Cap rim = radial wall around the stick opening (what you see looking down the head). Default 2.35 mm from capOdTop 10.4 and hole Ø5.7.
+// Min 1.0 mm prints reliably in PETG on a 0.4 mm nozzle (2–3 walls). The thread, clamp cone and Ø5 mm bore stay put; only the outer top shrinks.
+const CAP_RIM_MIN = 1.0, CAP_RIM_MAX = 3.0, CAP_RIM_DEFAULT = 2.35;
+const capHoleClear = () => Number(vals.capHoleClear ?? 0.7);
+const holeR = () => Number(vals.miswakD) / 2 + capHoleClear() / 2;
+const capRimOf = (od = Number(vals.capOdTop)) => od / 2 - holeR();
+function syncCapRimUI() {
+  const v = Math.round(capRimOf() * 100) / 100;
+  const r = $('#r_capRim'), n = $('#n_capRim'), odR = $('#r_capOdTop'), odN = $('#n_capOdTop');
+  if (r) r.value = v; if (n && document.activeElement !== n) n.value = v;
+  if (odR) odR.value = vals.capOdTop; if (odN && document.activeElement !== odN) odN.value = vals.capOdTop;
+}
+function setCapRim(v) {
+  v = Math.min(CAP_RIM_MAX, Math.max(CAP_RIM_MIN, Number(v)));
+  if (!isFinite(v)) return;
+  const od = Math.min(2 * (holeR() + v), Number(vals.capOdBase) || 12.4);
+  vals.capOdTop = Math.round(od * 100) / 100;
+  syncCapRimUI();
+  schedule();
+}
 
 // ---------- Kotlin/Wasm ----------
 let K = null, io = null, wasmMem = null;
@@ -324,7 +345,7 @@ function makeUI() {
       c.innerHTML = `<div class="top"><label>${s.l}</label><input type="number" id="n_${s.n}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.d}"></div><input type="range" id="r_${s.n}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.d}">`;
       groups[s.g].appendChild(c);
       const r = c.querySelector('[type=range]'), n = c.querySelector('[type=number]');
-      const set = (v) => { if (!isFinite(v)) return; vals[s.n] = v; r.value = v; if (document.activeElement !== n) n.value = v; schedule(); };
+      const set = (v) => { if (!isFinite(v)) return; vals[s.n] = v; r.value = v; if (document.activeElement !== n) n.value = v; if (['capOdTop','capOdBase','miswakD','capHoleClear'].includes(s.n)) syncCapRimUI(); schedule(); };
       r.addEventListener('input', () => { n.value = r.value; set(Number(r.value)); });
       n.addEventListener('input', () => set(Number(n.value)));
     }
@@ -346,6 +367,7 @@ function makeUI() {
   $('#variant').addEventListener('change', (e) => { variant = e.target.value; framed = false; refresh(); });
   $('#reset').addEventListener('click', () => {
     for (const s of SPEC) { vals[s.n] = s.d; const r = $('#r_' + s.n), n = $('#n_' + s.n), p = $('#p_' + s.n); if (r) { r.value = s.d; n.value = s.d; } if (p) p.value = s.d; }
+    syncCapRimUI();
     refresh();
   });
   $('#dlMain').addEventListener('click', () => download(mode === 'electric' || (variant === 'electric' && (mode === 'assembled' || mode === 'exploded')) ? 'electric' : 'manual'));
@@ -365,6 +387,8 @@ function makeUI() {
   };
   $('#r_stickLen').addEventListener('input', (e) => { $('#n_stickLen').value = e.target.value; setExposed(e.target.value); });
   $('#n_stickLen').addEventListener('input', (e) => setExposed(e.target.value));
+  $('#r_capRim').addEventListener('input', (e) => { $('#n_capRim').value = e.target.value; setCapRim(e.target.value); });
+  $('#n_capRim').addEventListener('input', (e) => setCapRim(e.target.value));
 }
 
 function applySize(i) {
@@ -409,7 +433,7 @@ function download(kind) {
     const bytes = stlBytes(part);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([bytes], { type: 'model/stl' }));
-    a.download = kind === 'cap' ? 'cap.stl' : kind === 'manual' ? `manual_adapter_${sizeTag()}.stl` : `${kind}_adapter.stl`;
+    a.download = kind === 'cap' ? `magic-stick-cap-rim${capRimOf().toFixed(2)}mm.stl` : kind === 'manual' ? `manual_adapter_${sizeTag()}.stl` : `${kind}_adapter.stl`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   } catch (e) { status('STL export failed: ' + e.message, true); }
@@ -433,12 +457,14 @@ resize(); makeUI(); $('#p_size').value = String(vals.size);
     const r = $('#r_stickLen'), n = $('#n_stickLen');
     if (r) r.value = v; if (n) n.value = v;
   }
+  const cap = qp.get('cap') ?? qp.get('rim');
+  if (cap !== null && isFinite(Number(cap))) setCapRim(cap);
 }
 try {
   await loadKotlin();
   status('Kotlin/Wasm module loaded');
   refresh();
-  window.miswak = { K, build, stlBytes, vals, refresh, get cache() { return cache; }, setColourway, miswakOpt, setStickLen: (v) => { const r = $('#r_stickLen'); r.value = v; r.dispatchEvent(new Event('input')); }, setSection: (on) => { $('#section').checked = on; setSection(on); }, setTol: (t) => { const r = $('#tol'); r.value = t; r.dispatchEvent(new Event('input')); }, setMode: (m) => document.querySelector(`#modes [data-mode=${m}]`).click(), setView, camera, controls };
+  window.miswak = { K, build, stlBytes, vals, refresh, get cache() { return cache; }, setColourway, miswakOpt, setStickLen: (v) => { const r = $('#r_stickLen'); r.value = v; r.dispatchEvent(new Event('input')); }, setCapRim, capRimOf, setSection: (on) => { $('#section').checked = on; setSection(on); }, setTol: (t) => { const r = $('#tol'); r.value = t; r.dispatchEvent(new Event('input')); }, setMode: (m) => document.querySelector(`#modes [data-mode=${m}]`).click(), setView, camera, controls };
 } catch (e) {
   console.error(e);
   const f = $('#fallback'); f.hidden = false;
