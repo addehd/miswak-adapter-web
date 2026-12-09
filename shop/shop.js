@@ -19,14 +19,11 @@
       'Hello,',
       '',
       isNotify
-        ? 'Please notify me when Magic Stick Electric launches on Kickstarter. I understand it is not for sale on the shop page.'
-        : 'Please add me to the pre-order waitlist for the manual Magic Stick (not the electric version).',
+        ? 'Please tell me when Magic Stick Electric opens on Kickstarter.'
+        : 'Please add me to the Magic Stick pre-order list.',
       '',
       'Email: ' + email,
       'Product: ' + product,
-      'Intent: ' + intent,
-      '',
-      'This is not a purchase. No payment is enclosed.',
     ].join('\n');
     return 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
   }

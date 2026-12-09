@@ -71,12 +71,8 @@ h1 {
   font-size: clamp(2.3rem, 6vw, 4.1rem);
   line-height: 1.05; letter-spacing: -.03em; margin: 14px 0 10px; font-weight: 600;
 }
-.promise { font-size: 1.15rem; color: var(--muted); max-width: 36ch; margin: 0 0 18px }
-.split-note {
-  background: #fff; border: 1px solid var(--line); border-radius: 14px;
-  padding: 12px 14px; font-size: .92rem; color: var(--muted); margin: 0 0 20px;
-}
-.split-note strong { color: var(--ink) }
+.promise { font-size: 1.15rem; color: var(--muted); max-width: 36ch; margin: 0 0 12px }
+.hero-note { margin: 0 0 22px; max-width: 40ch }
 .cta-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -128,8 +124,7 @@ h2 {
 .usps .card h3 { margin: 0 0 8px; font-size: 1rem }
 .usps .card p { margin: 0; color: var(--muted); font-size: .92rem }
 
-.how img { background: #fff; padding: 10px 8px; border-radius: var(--radius); border: 1px solid var(--line) }
-.how .caption { color: var(--muted); font-size: .88rem; margin-top: 10px }
+.how-shot img { width: 100%; border-radius: var(--radius); background: #eceae6 }
 
 .micro { background: #efeae1; }
 .micro .wrap { padding: 8px 0 }
@@ -152,12 +147,11 @@ h2 {
 .product .body { padding: 16px 16px 18px; display: flex; flex-direction: column; gap: 8px; flex: 1 }
 .product h3 { margin: 0; font-size: 1.15rem }
 .badge {
-  display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .06em;
-  text-transform: uppercase; padding: 4px 8px; border-radius: 999px;
+  display: inline-block; align-self: flex-start; font-size: .72rem; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px;
   background: #e8f0e8; color: #2f5d3f;
 }
-.badge.tbd { background: #f3ead4; color: #6a5420 }
-.price { font-weight: 700; margin: 0 }
+.price { font-weight: 700; margin: 0; color: var(--muted) }
 .price small { font-weight: 500; color: var(--muted); display: block }
 .product form, .notify form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto }
 input[type=email] {
@@ -173,12 +167,13 @@ input[type=email] {
 .kick .kicker { color: #c9bba6 }
 .kick h2 { color: #fff }
 .kick .lede, .kick p { color: #cfc6b8 }
-.kick .split-note { background: #2a2622; border-color: #3d3832; color: #cfc6b8 }
-.kick .split-note strong { color: #fff }
-.kick-grid { display: grid; gap: 20px }
-@media (min-width: 860px) { .kick-grid { grid-template-columns: 1fr 1fr; align-items: center } }
-.kick img { border-radius: var(--radius); background: #fff; padding: 14px 12px; object-fit: contain }
-.kick .stack { display: grid; gap: 12px }
+.kick-grid { display: grid; gap: 28px; align-items: center }
+@media (min-width: 860px) { .kick-grid { grid-template-columns: 1fr 1.05fr } }
+.kick-visual img {
+  width: 100%; border-radius: var(--radius);
+  background: #14161a; object-fit: contain;
+}
+.kick .notify { margin-top: 8px }
 
 footer {
   padding: 28px 0 40px; color: var(--muted); font-size: .88rem;
