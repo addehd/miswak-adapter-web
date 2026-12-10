@@ -114,10 +114,15 @@ const matCap = new THREE.MeshStandardMaterial({ color: 0x6fa8dc, roughness: 0.45
 const COLOURWAYS = {
   sand: { body: 0xd9b27a, cap: 0x6fa8dc, label: 'Sand shaft + blue cap' },
   green: { body: 0x2f9e4f, cap: 0xf06a1a, label: 'Green shaft + orange cap' },
-  charcoal: { body: 0x3c3b39, cap: 0xd6c6b0, label: 'Charcoal shaft + bone cap' },
-  porcelain: { body: 0xf4efe6, cap: 0x2c3644, label: 'Porcelain shaft + ink cap' },
-  terracotta: { body: 0xc45c3c, cap: 0xefe0cc, label: 'Terracotta shaft + cream cap' },
-  ocean: { body: 0x2f6f8a, cap: 0xe3d2b5, label: 'Ocean shaft + sand cap' },
+  forest: { body: 0x394b3a, cap: 0xf9b47f, label: 'Forest shaft + peach cap' },
+  rose: { body: 0xc0566a, cap: 0xcc96f8, label: 'Rose shaft + lilac cap' },
+  tangerine: { body: 0xff7a00, cap: 0xfdc0f3, label: 'Tangerine shaft + blossom cap' },
+  mint: { body: 0xacd4b8, cap: 0xb6a72a, label: 'Mint shaft + olive cap' },
+  ice: { body: 0xc5dffe, cap: 0x560040, label: 'Ice shaft + plum cap' },
+  mustard: { body: 0xd6c668, cap: 0xba4c38, label: 'Mustard shaft + brick cap' },
+  sky: { body: 0x66adff, cap: 0x205638, label: 'Sky shaft + pine cap' },
+  lemon: { body: 0xffdb00, cap: 0xfdb1f0, label: 'Lemon shaft + bubblegum cap' },
+  lavender: { body: 0xb6b1df, cap: 0x006e6e, label: 'Lavender shaft + teal cap' },
 };
 function setColourway(k) {
   const c = COLOURWAYS[k] || COLOURWAYS.sand;
