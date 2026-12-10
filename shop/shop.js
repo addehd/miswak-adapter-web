@@ -1,11 +1,14 @@
 (function () {
   const COLOURS = [
-    { id: 'sand', label: 'Sand + blue', body: '#d9b27a', cap: '#6fa8dc' },
-    { id: 'green', label: 'Green + orange', body: '#2f9e4f', cap: '#f06a1a' },
-    { id: 'charcoal', label: 'Charcoal + bone', body: '#3c3b39', cap: '#d6c6b0' },
-    { id: 'porcelain', label: 'Porcelain + ink', body: '#f4efe6', cap: '#2c3644' },
-    { id: 'terracotta', label: 'Terracotta + cream', body: '#c45c3c', cap: '#efe0cc' },
-    { id: 'ocean', label: 'Ocean + sand', body: '#2f6f8a', cap: '#e3d2b5' },
+    { id: 'forest', label: 'Forest + peach', body: '#394B3A', cap: '#F9B47F' },
+    { id: 'rose', label: 'Rose + lilac', body: '#C0566A', cap: '#CC96F8' },
+    { id: 'tangerine', label: 'Tangerine + blossom', body: '#FF7A00', cap: '#FDC0F3' },
+    { id: 'mint', label: 'Mint + olive', body: '#ACD4B8', cap: '#B6A72A' },
+    { id: 'ice', label: 'Ice + plum', body: '#C5DFFE', cap: '#560040' },
+    { id: 'mustard', label: 'Mustard + brick', body: '#D6C668', cap: '#BA4C38' },
+    { id: 'sky', label: 'Sky + pine', body: '#66ADFF', cap: '#205638' },
+    { id: 'lemon', label: 'Lemon + bubblegum', body: '#FFDB00', cap: '#FDB1F0' },
+    { id: 'lavender', label: 'Lavender + teal', body: '#B6B1DF', cap: '#006E6E' },
   ];
 
   const root = document.body;
@@ -48,7 +51,7 @@
     });
   }
 
-  applyColour(root.getAttribute('data-colour') || 'sand');
+  applyColour(root.getAttribute('data-colour') || 'forest');
 
   function mailUrl(intent, product, email) {
     const isNotify = intent === 'notify';

@@ -93,10 +93,11 @@ h1 {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
   margin-top: 10px; padding: 2px 2px 0;
 }
-.colourways { display: flex; flex-wrap: wrap; gap: 6px }
+.colourways { display: flex; flex-wrap: wrap; gap: 5px }
 .colourways button {
-  width: 30px; height: 30px; padding: 2px; border-radius: 50%;
+  width: 28px; height: 28px; padding: 2px; border-radius: 50%;
   border: 2px solid transparent; background: transparent; cursor: pointer;
+  flex: 0 0 auto;
 }
 .colourways button[aria-pressed="true"] { border-color: var(--ink) }
 .swatch {
