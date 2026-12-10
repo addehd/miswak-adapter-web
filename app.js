@@ -101,17 +101,72 @@ camera.up.set(0, 0, 1);
 camera.position.set(220, -260, 150);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
-scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x303038, 1.1));
+const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x303038, 1.1); scene.add(hemi);
 const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(150, -200, 250); scene.add(key);
 const rim = new THREE.DirectionalLight(0x88aaff, 0.9); rim.position.set(-200, 150, 50); scene.add(rim);
+const fill = new THREE.DirectionalLight(0xfff2e4, 0); fill.position.set(-40, 180, 80); scene.add(fill);
 const grid = new THREE.GridHelper(200, 20, 0x39404c, 0x262b34); grid.rotation.x = Math.PI / 2; scene.add(grid);
 const group = new THREE.Group(); scene.add(group);
 const matBody = new THREE.MeshStandardMaterial({ color: 0xd9b27a, roughness: 0.55, metalness: 0.05 });
 const matCap = new THREE.MeshStandardMaterial({ color: 0x6fa8dc, roughness: 0.45, metalness: 0.05 });
 // v5.3 colourways (shaft = adapter, top = cap) + a procedural miswak stick (Salvadora persica twig) seated in the bore
-const COLOURWAYS = { sand: { body: 0xd9b27a, cap: 0x6fa8dc }, green: { body: 0x2f9e4f, cap: 0xf06a1a } };
-function setColourway(k) { const c = COLOURWAYS[k] || COLOURWAYS.sand; matBody.color.setHex(c.body); matCap.color.setHex(c.cap); colourway.k = k; }
+// sand + green hex values stay as they were; extra ways are for the shop and ?colour=
+const COLOURWAYS = {
+  sand: { body: 0xd9b27a, cap: 0x6fa8dc, label: 'Sand shaft + blue cap' },
+  green: { body: 0x2f9e4f, cap: 0xf06a1a, label: 'Green shaft + orange cap' },
+  charcoal: { body: 0x3c3b39, cap: 0xd6c6b0, label: 'Charcoal shaft + bone cap' },
+  porcelain: { body: 0xf4efe6, cap: 0x2c3644, label: 'Porcelain shaft + ink cap' },
+  terracotta: { body: 0xc45c3c, cap: 0xefe0cc, label: 'Terracotta shaft + cream cap' },
+  ocean: { body: 0x2f6f8a, cap: 0xe3d2b5, label: 'Ocean shaft + sand cap' },
+};
+function setColourway(k) {
+  const c = COLOURWAYS[k] || COLOURWAYS.sand;
+  matBody.color.setHex(c.body); matCap.color.setHex(c.cap);
+  colourway.k = COLOURWAYS[k] ? k : 'sand';
+  const sel = $('#colourway'); if (sel && COLOURWAYS[colourway.k]) sel.value = colourway.k;
+}
 const colourway = { k: 'sand' };
+const studio = { on: false, ground: null };
+function setStudio(on) {
+  studio.on = !!on;
+  grid.visible = !studio.on;
+  scene.background.setHex(studio.on ? 0xd9d4cc : 0x14161a);
+  renderer.toneMapping = studio.on ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+  renderer.toneMappingExposure = studio.on ? 1.06 : 1;
+  renderer.shadowMap.enabled = studio.on;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  if (studio.on) {
+    hemi.color.setHex(0xfff4e8); hemi.groundColor.setHex(0xc4b9a8); hemi.intensity = 1.05;
+    key.color.setHex(0xffffff); key.intensity = 2.35; key.position.set(90, -200, 240);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.camera.near = 10; key.shadow.camera.far = 600;
+    key.shadow.camera.left = -140; key.shadow.camera.right = 140;
+    key.shadow.camera.top = 140; key.shadow.camera.bottom = -140;
+    key.shadow.bias = -0.0005;
+    rim.color.setHex(0xfff8f0); rim.intensity = 0.65; rim.position.set(-180, 120, 90);
+    fill.intensity = 0.5;
+    if (!studio.ground) {
+      studio.ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), new THREE.ShadowMaterial({ opacity: 0.2 }));
+      studio.ground.receiveShadow = true;
+      scene.add(studio.ground);
+    }
+    studio.ground.visible = true;
+  } else {
+    hemi.color.setHex(0xdfe8ff); hemi.groundColor.setHex(0x303038); hemi.intensity = 1.1;
+    key.color.setHex(0xffffff); key.intensity = 2.2; key.position.set(150, -200, 250); key.castShadow = false;
+    rim.color.setHex(0x88aaff); rim.intensity = 0.9; rim.position.set(-200, 150, 50);
+    fill.intensity = 0;
+    if (studio.ground) studio.ground.visible = false;
+  }
+  applyStudioShadows();
+  key.shadow.camera.updateProjectionMatrix();
+}
+function applyStudioShadows() {
+  for (const mesh of group.children) {
+    if (mesh.isMesh) { mesh.castShadow = studio.on; mesh.receiveShadow = studio.on; }
+  }
+}
 const matStick = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0 });
 const matFibre = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: THREE.DoubleSide });
 function rng32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -242,7 +297,9 @@ function render() {
     group.add(new THREE.Mesh(stick.geo.body, matStick), new THREE.Mesh(stick.geo.fibres, matFibre));
     stick.shown = true;
   } else stick.shown = false;
+  applyStudioShadows();
   const box = new THREE.Box3().setFromObject(group);
+  if (studio.on && studio.ground && !box.isEmpty()) studio.ground.position.z = box.min.z - 0.15;
   if (!framed) {
     const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()).length();
     controls.target.copy(c);
@@ -277,6 +334,34 @@ function setView(name) {
   camera.position.copy(c).add(new THREE.Vector3(...VIEWS[name]).normalize().multiplyScalar(dist));
   camera.up.set(0, 0, 1); camera.lookAt(c); controls.update();
   document.querySelectorAll('#views button').forEach((x) => x.classList.toggle('on', x.dataset.view === name));
+}
+function frameHero() {
+  const box = new THREE.Box3().setFromObject(group);
+  if (box.isEmpty()) return;
+  const c = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const dist = (Math.max(size.x, size.z) / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.18;
+  controls.enableDamping = false;
+  controls.target.copy(c);
+  camera.up.set(0.12, -0.18, 1);
+  camera.position.copy(c).add(new THREE.Vector3(0.95, -1.25, 0.72).normalize().multiplyScalar(dist));
+  camera.lookAt(c); controls.update();
+}
+function frameClose() {
+  const box = new THREE.Box3();
+  const meshes = group.children.filter((m) => m.isMesh);
+  // cap + stick live after the handle in assembled mode
+  const focus = meshes.length >= 3 ? meshes.slice(1) : meshes;
+  for (const m of focus) box.expandByObject(m);
+  if (box.isEmpty()) box.setFromObject(group);
+  const c = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const dist = (size.length() / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.22;
+  controls.enableDamping = false;
+  controls.target.copy(c);
+  camera.up.set(0, 0, 1);
+  camera.position.copy(c).add(new THREE.Vector3(0.85, -1.15, 0.42).normalize().multiplyScalar(dist));
+  camera.lookAt(c); controls.update();
 }
 
 function resize() {
@@ -376,7 +461,12 @@ function makeUI() {
   tr.addEventListener('input', () => { fit.tol = Number(tr.value); tv.textContent = (fit.tol > 0 ? '+' : fit.tol < 0 ? '−' : '±') + Math.abs(fit.tol).toFixed(2); updateFit(); });
   $('#section').addEventListener('change', (e) => setSection(e.target.checked));
   $('#miswak').addEventListener('change', (e) => { miswakOpt.on = e.target.checked; $('#stickLenRow').style.display = miswakOpt.on ? '' : 'none'; render(); });
-  $('#colourway').addEventListener('change', (e) => setColourway(e.target.value));
+  const colourSel = $('#colourway');
+  if (colourSel) {
+    colourSel.innerHTML = Object.entries(COLOURWAYS).map(([k, c]) => `<option value="${k}">${c.label}</option>`).join('');
+    colourSel.value = colourway.k;
+    colourSel.addEventListener('change', (e) => setColourway(e.target.value));
+  }
   const setExposed = (v) => {
     v = Math.min(80, Math.max(0, Number(v)));
     if (!isFinite(v)) return;
@@ -464,7 +554,7 @@ try {
   await loadKotlin();
   status('Kotlin/Wasm module loaded');
   refresh();
-  window.miswak = { K, build, stlBytes, vals, refresh, get cache() { return cache; }, setColourway, miswakOpt, setStickLen: (v) => { const r = $('#r_stickLen'); r.value = v; r.dispatchEvent(new Event('input')); }, setCapRim, capRimOf, setSection: (on) => { $('#section').checked = on; setSection(on); }, setTol: (t) => { const r = $('#tol'); r.value = t; r.dispatchEvent(new Event('input')); }, setMode: (m) => document.querySelector(`#modes [data-mode=${m}]`).click(), setView, camera, controls };
+  window.miswak = { K, build, stlBytes, vals, refresh, get cache() { return cache; }, COLOURWAYS, setColourway, setStudio, frameHero, frameClose, scene, renderer, grid, group, miswakOpt, setStickLen: (v) => { const r = $('#r_stickLen'); r.value = v; r.dispatchEvent(new Event('input')); }, setCapRim, capRimOf, setSection: (on) => { $('#section').checked = on; setSection(on); }, setTol: (t) => { const r = $('#tol'); r.value = t; r.dispatchEvent(new Event('input')); }, setMode: (m) => document.querySelector(`#modes [data-mode=${m}]`).click(), setView, camera, controls };
 } catch (e) {
   console.error(e);
   const f = $('#fallback'); f.hidden = false;
