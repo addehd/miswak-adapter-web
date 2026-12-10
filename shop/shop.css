@@ -88,19 +88,25 @@ h1 {
 .btn.notify:hover { background: #3d7a5a; color: #fff }
 
 .hero-visual { position: relative }
-.hero-visual img, .frame img { width: 100%; border-radius: var(--radius); background: #eceae6 }
-.colourways {
-  position: absolute; left: 12px; bottom: 12px;
-  display: flex; gap: 6px; background: color-mix(in srgb, #fff 80%, transparent);
-  backdrop-filter: blur(8px); padding: 5px; border-radius: 999px; border: 1px solid var(--line);
+.hero-visual img, .frame img { width: 100%; border-radius: var(--radius); background: #d9d4cc }
+.colour-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  margin-top: 10px; padding: 2px 2px 0;
 }
+.colourways { display: flex; flex-wrap: wrap; gap: 6px }
 .colourways button {
-  border: 0; background: transparent; border-radius: 999px; padding: 6px 10px;
-  font: inherit; font-size: .8rem; cursor: pointer; color: var(--muted);
+  width: 30px; height: 30px; padding: 2px; border-radius: 50%;
+  border: 2px solid transparent; background: transparent; cursor: pointer;
 }
-.colourways button[aria-pressed="true"] { background: var(--ink); color: #fff }
-body[data-colour="sand"] .only-green,
-body[data-colour="green"] .only-sand { display: none }
+.colourways button[aria-pressed="true"] { border-color: var(--ink) }
+.swatch {
+  display: block; width: 100%; height: 100%; border-radius: 50%;
+  background: linear-gradient(90deg, var(--body) 50%, var(--cap) 50%);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
+}
+.colour-name {
+  margin: 0; font-size: .82rem; font-weight: 650; color: var(--ink); letter-spacing: -.01em;
+}
 
 section { padding: 48px 0 }
 .kicker {
@@ -124,7 +130,7 @@ h2 {
 .usps .card h3 { margin: 0 0 8px; font-size: 1rem }
 .usps .card p { margin: 0; color: var(--muted); font-size: .92rem }
 
-.how-shot img { width: 100%; border-radius: var(--radius); background: #eceae6 }
+.how-shot img { width: 100%; border-radius: var(--radius); background: #d9d4cc }
 
 .micro { background: #efeae1; }
 .micro .wrap { padding: 8px 0 }
