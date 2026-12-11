@@ -34,10 +34,10 @@ const SPEC = [
   { g: 'adv', n: 'slitLen', l: 'Slit length', min: 3, max: 11, step: 0.5, d: 6.5 },
   { g: 'cap', n: 'capFlutes', l: 'Cap flutes', min: 0, max: 16, step: 1, d: 10 },
   { g: 'cap', n: 'capThreadDepth', l: 'Cap thread depth', min: 3, max: 9, step: 0.1, d: 5.0 },
-  { g: 'cap', n: 'capOdBase', l: 'Cap OD base', min: 10, max: 16, step: 0.1, d: 12.4 },
-  { g: 'cap', n: 'capOdTop', l: 'Cap OD top', min: 9.2, max: 16, step: 0.1, d: 10.4 },
+  { g: 'cap', n: 'capOdBase', l: 'Cap OD base', min: 10, max: 16, step: 0.1, d: 12.8 },
+  { g: 'cap', n: 'capOdTop', l: 'Cap OD top', min: 9.2, max: 16, step: 0.1, d: 11.4 },
   { g: 'cap', n: 'capWallMin', l: 'Cap wall over thread', min: 0.4, max: 1.6, step: 0.05, d: 0.95 },
-  { g: 'cap', n: 'capProfilePow', l: 'Cap outer curve', min: 0.5, max: 6, step: 0.1, d: 3.0 },
+  { g: 'cap', n: 'capProfilePow', l: 'Cap outer curve', min: 0.5, max: 6, step: 0.1, d: 2.15 },
   { g: 'cap', n: 'capTopLand', l: 'Cap outer extra', min: 0, max: 2, step: 0.1, d: 0.8 },
   { g: 'cap', n: 'capHoleClear', l: 'Cap hole clear (H)', min: 0, max: 2, step: 0.1, d: 0.7 },
   { g: 'el', n: 'stemD', l: 'Stem Ø (electric)', min: 6, max: 16, step: 0.1, d: 11 },
@@ -65,11 +65,7 @@ function setCapRim(v) {
   if (!isFinite(v)) return;
   vals.capRim = Math.round(v * 100) / 100;
   vals.capWallMin = vals.capRim;
-  const head = Number(vals.headD) || 9;
-  const clear = Number(vals.threadClear) || 0.4;
-  const od = Math.round((head + 2 * clear + 2 * vals.capRim + 0.7) * 100) / 100;
-  vals.capOdBase = od;
-  vals.capOdTop = Math.round((od - 2.0) * 100) / 100;
+  // Wall floors flute depth only; outer OD stays the pebble barrel (12.8 / 11.4).
   syncCapRimUI();
   schedule();
 }
