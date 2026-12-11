@@ -33,10 +33,10 @@ const SPEC = [
   { g: 'adv', n: 'slitW', l: 'Slit width', min: 0.4, max: 1.6, step: 0.05, d: 0.8 },
   { g: 'adv', n: 'slitLen', l: 'Slit length', min: 3, max: 11, step: 0.5, d: 6.5 },
   { g: 'cap', n: 'capFlutes', l: 'Cap flutes', min: 0, max: 16, step: 1, d: 8 },
-  { g: 'cap', n: 'capThreadDepth', l: 'Cap thread depth', min: 3, max: 8, step: 0.5, d: 5.2 },
-  { g: 'cap', n: 'capOdBase', l: 'Cap OD base', min: 10, max: 16, step: 0.1, d: 11.0 },
-  { g: 'cap', n: 'capOdTop', l: 'Cap OD top', min: 9.2, max: 16, step: 0.1, d: 10.8 },
-  { g: 'cap', n: 'capWallMin', l: 'Cap wall over thread', min: 0.4, max: 1.6, step: 0.05, d: 0.55 },
+  { g: 'cap', n: 'capThreadDepth', l: 'Cap thread depth', min: 3, max: 9, step: 0.1, d: 7.4 },
+  { g: 'cap', n: 'capOdBase', l: 'Cap OD base', min: 10, max: 16, step: 0.1, d: 12.6 },
+  { g: 'cap', n: 'capOdTop', l: 'Cap OD top', min: 9.2, max: 16, step: 0.1, d: 12.0 },
+  { g: 'cap', n: 'capWallMin', l: 'Cap wall over thread', min: 0.4, max: 1.6, step: 0.05, d: 0.85 },
   { g: 'el', n: 'stemD', l: 'Stem Ø (electric)', min: 6, max: 16, step: 0.1, d: 11 },
   { g: 'el', n: 'stemClear', l: 'Stem clearance', min: 0, max: 0.5, step: 0.05, d: 0.2 },
   { g: 'el', n: 'socketDepth', l: 'Socket depth', min: 8, max: 28, step: 1, d: 18 },
@@ -47,7 +47,7 @@ const GROUPS = { main: null, adv: 'Advanced head / handle', cap: 'Cap', el: 'Ele
 const vals = Object.fromEntries(SPEC.map((s) => [s.n, s.d]));
 const explode = { v: 22 };
 // Cap rim / ?cap= = wall thickness of the open threaded ring (no front face). Default 0.55 mm.
-const CAP_RIM_MIN = 0.4, CAP_RIM_MAX = 1.4, CAP_RIM_DEFAULT = 0.55;
+const CAP_RIM_MIN = 0.4, CAP_RIM_MAX = 1.6, CAP_RIM_DEFAULT = 0.85;
 vals.capRim = CAP_RIM_DEFAULT;
 const capRimOf = () => Number(vals.capRim ?? CAP_RIM_DEFAULT);
 function syncCapRimUI() {
@@ -64,7 +64,7 @@ function setCapRim(v) {
   vals.capWallMin = vals.capRim;
   const head = Number(vals.headD) || 9;
   const clear = Number(vals.threadClear) || 0.4;
-  const od = Math.round((head + 2 * clear + 2 * vals.capRim) * 100) / 100;
+  const od = Math.round((head + 2 * clear + 2 * vals.capRim + 1.1) * 100) / 100;
   vals.capOdBase = od;
   vals.capOdTop = Math.round((od - 0.2) * 100) / 100;
   syncCapRimUI();
@@ -370,7 +370,7 @@ function frameClose() {
   controls.enableDamping = false;
   controls.target.copy(c);
   camera.up.set(0, 0, 1);
-  camera.position.copy(c).add(new THREE.Vector3(0.85, -1.15, 0.42).normalize().multiplyScalar(dist));
+  camera.position.copy(c).add(new THREE.Vector3(0.22, -1.38, 0.18).normalize().multiplyScalar(dist * 0.92));
   camera.lookAt(c); controls.update();
 }
 
