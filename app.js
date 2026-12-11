@@ -231,6 +231,45 @@ function buildStick(xe, ye, ze, D, stubLen, boreDepth, capTopX, exposed = 8) {
 const miswakOpt = { on: true, exposed: 8 };  // exposed = mm of stick past the cap (diameter stays MISWAK_D / bore Ø5)
 const stick = { geo: null, key: '', shown: false };
 
+// The print cap (CAD STL) is shown and downloaded as-is while every cap-shaping input is at its default;
+// the Kotlin heightfield cap samples the slim dashes too coarsely to stand in for it.
+const CAP_STL_URL = 'print/magic-stick-cap-v5.1.stl';
+const CAP_INPUTS = new Set(['threadPitch', 'threadClear', 'headD', 'threadLen', 'coneAngle', 'coneBaseR', 'fingerTipR']);
+const capStl = { bytes: null, geo: null, ext: null, vol: 0 };
+async function loadCapStl() {
+  try {
+    const r = await fetch(CAP_STL_URL);
+    if (!r.ok) return;
+    const bytes = new Uint8Array(await r.arrayBuffer()), dv = new DataView(bytes.buffer);
+    const n = dv.getUint32(80, true), pos = new Float32Array(n * 9);
+    let vol = 0;
+    for (let i = 0, o = 84, p = 0; i < n; i++, o += 2) {
+      o += 12;
+      for (let k = 0; k < 9; k++, p++, o += 4) pos[p] = dv.getFloat32(o, true);
+      const q = p - 9, [ax, ay, az, bx, by, bz, cx, cy, cz] = pos.subarray(q, q + 9);
+      vol += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
+    }
+    let g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.computeBoundingBox();
+    const b = g.boundingBox;
+    g.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -b.min.z);
+    capStl.ext = b.getSize(new THREE.Vector3());
+    capStl.vol = Math.abs(vol);
+    g = toCreasedNormals(g, THREE.MathUtils.degToRad(38));
+    g.computeBoundingBox();
+    capStl.geo = g; capStl.bytes = bytes;
+  } catch (e) { console.warn('cap STL not loaded', e); }
+}
+function capIsPrintFile(part) {
+  if (!capStl.geo || !part || part.kind !== 'cap') return false;
+  if (Math.abs(capRimOf() - CAP_RIM_DEFAULT) > 1e-6) return false;
+  for (const s of SPEC) if ((s.g === 'cap' || CAP_INPUTS.has(s.n)) && Number(vals[s.n]) !== Number(s.d)) return false;
+  const b = part.info.bounds, e = [b[3] - b[0], b[4] - b[1], b[5] - b[2]];
+  return Math.abs(e[0] - capStl.ext.x) < 0.02 && Math.abs(e[1] - capStl.ext.y) < 0.02 && Math.abs(e[2] - capStl.ext.z) < 0.02
+    && Math.abs(part.info.volume - capStl.vol) / capStl.vol < 0.005;
+}
+
 function toGeometry(part) {
   let g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(part.pos, 3));
@@ -278,13 +317,13 @@ function refresh() {
 }
 
 function render() {
-  while (group.children.length) { const o = group.children.pop(); if (o.material !== matStick && o.material !== matFibre) o.geometry.dispose(); }
+  while (group.children.length) { const o = group.children.pop(); if (o.material !== matStick && o.material !== matFibre && o.geometry !== capStl.geo) o.geometry.dispose(); }
   const kinds = partsFor(mode);
   current = {};
   let tris = 0, ms = 0;
   for (const k of kinds) {
     const part = cache[k]; tris += part.info.triangles; ms += part.info.ms;
-    const mesh = new THREE.Mesh(toGeometry(part), k === 'cap' ? matCap : matBody);
+    const mesh = new THREE.Mesh(k === 'cap' && capIsPrintFile(part) ? capStl.geo : toGeometry(part), k === 'cap' ? matCap : matBody);
     if ((mode === 'assembled' || mode === 'exploded') && k === 'cap') {
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(capMatrix(cache[variant], part, mode === 'exploded'));
@@ -532,10 +571,11 @@ function stlBytes(part) {
 function download(kind) {
   try {
     const part = cache[kind] || build(kind);
-    const bytes = stlBytes(part);
+    const printCap = kind === 'cap' && capIsPrintFile(part);
+    const bytes = printCap ? capStl.bytes : stlBytes(part);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([bytes], { type: 'model/stl' }));
-    a.download = kind === 'cap' ? `magic-stick-cap-wall${capRimOf().toFixed(2)}mm.stl` : kind === 'manual' ? `manual_adapter_${sizeTag()}.stl` : `${kind}_adapter.stl`;
+    a.download = printCap ? 'magic-stick-cap-v5.1.stl' : kind === 'cap' ? `magic-stick-cap-wall${capRimOf().toFixed(2)}mm.stl` : kind === 'manual' ? `manual_adapter_${sizeTag()}.stl` : `${kind}_adapter.stl`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   } catch (e) { status('STL export failed: ' + e.message, true); }
@@ -563,7 +603,7 @@ resize(); makeUI(); $('#p_size').value = String(vals.size);
   if (cap !== null && isFinite(Number(cap))) setCapRim(cap);
 }
 try {
-  await loadKotlin();
+  await Promise.all([loadKotlin(), loadCapStl()]);
   status('Kotlin/Wasm module loaded');
   refresh();
   window.miswak = { K, build, stlBytes, vals, refresh, get cache() { return cache; }, COLOURWAYS, setColourway, setStudio, frameHero, frameClose, scene, renderer, grid, group, miswakOpt, setStickLen: (v) => { const r = $('#r_stickLen'); r.value = v; r.dispatchEvent(new Event('input')); }, setCapRim, capRimOf, setSection: (on) => { $('#section').checked = on; setSection(on); }, setTol: (t) => { const r = $('#tol'); r.value = t; r.dispatchEvent(new Event('input')); }, setMode: (m) => document.querySelector(`#modes [data-mode=${m}]`).click(), setView, camera, controls };
