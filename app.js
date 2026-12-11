@@ -32,12 +32,11 @@ const SPEC = [
   { g: 'adv', n: 'clampTravel', l: 'Clamp travel', min: 0, max: 2.5, step: 0.1, d: 1.2 },
   { g: 'adv', n: 'slitW', l: 'Slit width', min: 0.4, max: 1.6, step: 0.05, d: 0.8 },
   { g: 'adv', n: 'slitLen', l: 'Slit length', min: 3, max: 11, step: 0.5, d: 6.5 },
-  { g: 'cap', n: 'capFlutes', l: 'Cap flutes', min: 0, max: 16, step: 1, d: 10 },
-  { g: 'cap', n: 'capThreadDepth', l: 'Cap thread depth', min: 3, max: 8, step: 0.5, d: 5 },
-  { g: 'cap', n: 'capOdBase', l: 'Cap OD base', min: 10, max: 16, step: 0.1, d: 11.2 },
+  { g: 'cap', n: 'capFlutes', l: 'Cap flutes', min: 0, max: 16, step: 1, d: 8 },
+  { g: 'cap', n: 'capThreadDepth', l: 'Cap thread depth', min: 3, max: 8, step: 0.5, d: 5.2 },
+  { g: 'cap', n: 'capOdBase', l: 'Cap OD base', min: 10, max: 16, step: 0.1, d: 11.0 },
   { g: 'cap', n: 'capOdTop', l: 'Cap OD top', min: 9.2, max: 16, step: 0.1, d: 10.8 },
-  { g: 'cap', n: 'capTopLand', l: 'Cap top face (height)', min: 0.3, max: 2.0, step: 0.1, d: 0.6 },
-  { g: 'cap', n: 'capFingers', l: 'Cap collet fingers', min: 0, max: 12, step: 1, d: 6 },
+  { g: 'cap', n: 'capWallMin', l: 'Cap wall over thread', min: 0.4, max: 1.6, step: 0.05, d: 0.55 },
   { g: 'el', n: 'stemD', l: 'Stem Ø (electric)', min: 6, max: 16, step: 0.1, d: 11 },
   { g: 'el', n: 'stemClear', l: 'Stem clearance', min: 0, max: 0.5, step: 0.05, d: 0.2 },
   { g: 'el', n: 'socketDepth', l: 'Socket depth', min: 8, max: 28, step: 1, d: 18 },
@@ -47,20 +46,27 @@ const SPEC = [
 const GROUPS = { main: null, adv: 'Advanced head / handle', cap: 'Cap', el: 'Electric socket (placeholder)', q: 'Quality' };
 const vals = Object.fromEntries(SPEC.map((s) => [s.n, s.d]));
 const explode = { v: 22 };
-// Cap rim = radial front lip of the slim ring. Default 1.0 mm so the opening is nearly the inner diameter;
-// inner collet fingers (not the lip) retain the stick. ?cap= still sets this thickness.
-const CAP_RIM_MIN = 0.6, CAP_RIM_MAX = 2.0, CAP_RIM_DEFAULT = 1.0;
+// Cap rim / ?cap= = wall thickness of the open threaded ring (no front face). Default 0.55 mm.
+const CAP_RIM_MIN = 0.4, CAP_RIM_MAX = 1.4, CAP_RIM_DEFAULT = 0.55;
 vals.capRim = CAP_RIM_DEFAULT;
 const capRimOf = () => Number(vals.capRim ?? CAP_RIM_DEFAULT);
 function syncCapRimUI() {
   const v = Math.round(capRimOf() * 100) / 100;
   const r = $('#r_capRim'), n = $('#n_capRim');
   if (r) r.value = v; if (n && document.activeElement !== n) n.value = v;
+  const wR = $('#r_capWallMin'), wN = $('#n_capWallMin');
+  if (wR) wR.value = v; if (wN && document.activeElement !== wN) wN.value = v;
 }
 function setCapRim(v) {
   v = Math.min(CAP_RIM_MAX, Math.max(CAP_RIM_MIN, Number(v)));
   if (!isFinite(v)) return;
   vals.capRim = Math.round(v * 100) / 100;
+  vals.capWallMin = vals.capRim;
+  const head = Number(vals.headD) || 9;
+  const clear = Number(vals.threadClear) || 0.4;
+  const od = Math.round((head + 2 * clear + 2 * vals.capRim) * 100) / 100;
+  vals.capOdBase = od;
+  vals.capOdTop = Math.round((od - 0.2) * 100) / 100;
   syncCapRimUI();
   schedule();
 }
@@ -434,7 +440,7 @@ function makeUI() {
       c.innerHTML = `<div class="top"><label>${s.l}</label><input type="number" id="n_${s.n}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.d}"></div><input type="range" id="r_${s.n}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.d}">`;
       groups[s.g].appendChild(c);
       const r = c.querySelector('[type=range]'), n = c.querySelector('[type=number]');
-      const set = (v) => { if (!isFinite(v)) return; vals[s.n] = v; r.value = v; if (document.activeElement !== n) n.value = v; if (['capOdTop','capOdBase','miswakD','capHoleClear'].includes(s.n)) syncCapRimUI(); schedule(); };
+      const set = (v) => { if (!isFinite(v)) return; vals[s.n] = v; r.value = v; if (document.activeElement !== n) n.value = v; if (s.n === 'capWallMin') { setCapRim(v); return; } if (['capOdTop','capOdBase','miswakD','capHoleClear'].includes(s.n)) syncCapRimUI(); schedule(); };
       r.addEventListener('input', () => { n.value = r.value; set(Number(r.value)); });
       n.addEventListener('input', () => set(Number(n.value)));
     }
@@ -528,7 +534,7 @@ function download(kind) {
     const bytes = stlBytes(part);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([bytes], { type: 'model/stl' }));
-    a.download = kind === 'cap' ? `magic-stick-cap-rim${capRimOf().toFixed(2)}mm.stl` : kind === 'manual' ? `manual_adapter_${sizeTag()}.stl` : `${kind}_adapter.stl`;
+    a.download = kind === 'cap' ? `magic-stick-cap-wall${capRimOf().toFixed(2)}mm.stl` : kind === 'manual' ? `manual_adapter_${sizeTag()}.stl` : `${kind}_adapter.stl`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   } catch (e) { status('STL export failed: ' + e.message, true); }

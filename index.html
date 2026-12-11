@@ -42,9 +42,9 @@
     </div>
     <div class="row"><label>Colourway</label>
       <select id="colourway"><option value="sand">Sand shaft + blue cap</option><option value="green">Green shaft + orange cap</option></select></div>
-    <div class="ctl" id="capRimRow"><div class="top"><label>Cap rim thickness</label><span><input type="number" id="n_capRim" min="0.6" max="2.0" step="0.05" value="1.0" style="width:4.2em"> mm</span></div>
-      <input type="range" id="r_capRim" min="0.6" max="2.0" step="0.05" value="1.0">
-      <p class="note" style="margin:4px 0 0;font-size:12px;opacity:.8">Front lip of the slim ring. Default 1.0 mm, so the opening is nearly the inner diameter. Inner collet fingers grip the stick. Share with <code>?cap=</code> (0.6–2.0 mm). “STL cap” downloads this lip. End-face height is under Cap (default 0.6 mm).</p></div>
+    <div class="ctl" id="capRimRow"><div class="top"><label>Cap wall thickness</label><span><input type="number" id="n_capRim" min="0.4" max="1.4" step="0.05" value="0.55" style="width:4.2em"> mm</span></div>
+      <input type="range" id="r_capRim" min="0.4" max="1.4" step="0.05" value="0.55">
+      <p class="note" style="margin:4px 0 0;font-size:12px;opacity:.8">Open threaded ring: no front face, you can see the internal thread through. Default wall 0.55 mm. Head collet fingers grip the stick. Share with <code>?cap=</code> (0.4–1.4 mm).</p></div>
     <label class="chk"><input type="checkbox" id="miswak" checked> Show miswak stick (seated in the bore, manual adapter)</label>
     <div class="ctl" id="stickLenRow"><div class="top"><label>Miswak length past the cap</label><span><input type="number" id="n_stickLen" min="0" max="80" step="1" value="8" style="width:4.2em"> mm</span></div>
       <input type="range" id="r_stickLen" min="0" max="80" step="1" value="8">

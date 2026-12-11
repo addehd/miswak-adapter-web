@@ -10,12 +10,12 @@ img{max-width:100%;border:1px solid #ddd;margin:8px 0}code{background:#f3f3f3;pa
 <h2>Files</h2>
 <table><tr><th>Print order</th><th>File</th><th>Orientation / supports</th><th>Size</th></tr>
 <tr><td>1. Thread test</td><td><a class="dl" href="thread-test-head.stl" download>thread-test-head.stl</a></td><td>Disc down. No supports.</td><td>Ø12 × 10.1 mm, 0.41 cm³</td></tr>
-<tr><td>1. Thread test</td><td><a class="dl" href="thread-test-cap.stl" download>thread-test-cap.stl</a></td><td>Mouth down. No supports. Same file as the real cap.</td><td>Ø11.2 × 5.6 mm, 0.18 cm³</td></tr>
+<tr><td>1. Thread test</td><td><a class="dl" href="thread-test-cap.stl" download>thread-test-cap.stl</a></td><td>Mouth down. No supports. Same file as the real cap.</td><td>open ring, Ø11.0 × 5.2 mm, 0.15 cm³</td></tr>
 <tr><td>2. Adapter <b>L</b> (v5.1)</td><td><a class="dl" href="magic-stick-manual-adapter-L.stl" download>magic-stick-manual-adapter-L.stl</a><br><a href="../?size=L">view L</a></td><td>Lying flat as exported. Tree supports on the build plate only; 5 mm brim.</td><td>Handle Ø8 → neck Ø3.9 · 129.5 × 21.0 × 8.2 mm, 4.05 cm³ (~5.1 g) · 21.5 MPa at 5 N (2.1×)</td></tr>
 <tr><td>2. Adapter <b>M</b></td><td><a class="dl" href="magic-stick-manual-adapter-M.stl" download>magic-stick-manual-adapter-M.stl</a><br><a href="../?size=M">view M</a></td><td>Same as L.</td><td>Handle Ø7 → neck Ø3.7 · 129.0 × 20.5 × 8.2 mm, 3.36 cm³ (~4.3 g) · 25.1 MPa at 5 N (1.8×)</td></tr>
 <tr><td>2. Adapter <b>S</b></td><td><a class="dl" href="magic-stick-manual-adapter-S.stl" download>magic-stick-manual-adapter-S.stl</a><br><a href="../?size=S">view S</a></td><td>Same as L.</td><td>Handle Ø6 → neck Ø3.5 · 128.5 × 20.0 × 8.2 mm, 2.76 cm³ (~3.5 g) · 33.0 MPa at 5 N (1.4×): light brushing only</td></tr>
-<tr><td>3. Cap</td><td><a class="dl" href="magic-stick-cap-v5.1.stl" download>magic-stick-cap-v5.1.stl</a></td><td>Mouth down. No supports.</td><td>Ø11.2 × 5.6 mm, 0.18 cm³</td></tr>
-<tr><td colspan="4" style="padding-top:0"><span class="note">The file above is the default slim ring (front lip 1.0 mm, inner collet fingers grip the stick). For a thicker lip, set “Cap rim thickness” in the <a href="../">viewer</a> (<code>?cap=</code>, 0.6–2.0 mm) and click “STL cap”. The thread and the Ø5 mm hole in the head stay the same.</span></td></tr>
+<tr><td>3. Cap</td><td><a class="dl" href="magic-stick-cap-v5.1.stl" download>magic-stick-cap-v5.1.stl</a></td><td>Mouth down. No supports.</td><td>open ring, Ø11.0 × 5.2 mm, 0.15 cm³</td></tr>
+<tr><td colspan="4" style="padding-top:0"><span class="note">The file above is the default open threaded ring (no front face; the opening is the thread bore). Head collet fingers grip the stick when the ring is screwed on. Wall thickness is <code>?cap=</code> in the <a href="../">viewer</a> (0.4–1.4 mm, default 0.55).</span></td></tr>
 </table>
 <h2>Settings (PETG, 0.4 mm nozzle)</h2>
 <ul>
@@ -52,5 +52,5 @@ img{max-width:100%;border:1px solid #ddd;margin:8px 0}code{background:#f3f3f3;pa
 <a href="render-L.png"><img src="render-L.png" alt="Rendered size L with cap"></a>
 <a href="sizes-front.png"><img src="sizes-front.png" alt="Sizes S, M, L front view"></a>
 <a href="preview-full.png"><img src="preview-full.png" alt="Adapter L, four views"></a>
-<p>Source: adapter bodies from <code>miswak_adapter.py</code> v5.1 (Python, manifold3d) / Kotlin port (IoU 0.997 L, 0.997 M, 0.996 S). The cap is the slim ring with inner collet fingers generated in Kotlin (default rim 1.0 mm, Ø11.2 × 5.6 mm).</p>
+<p>Source: adapter bodies from <code>miswak_adapter.py</code> v5.1 (Python, manifold3d) / Kotlin port (IoU 0.997 L, 0.997 M, 0.996 S). The cap is an open threaded ring generated in Kotlin (no front face; default wall 0.55 mm).</p>
 </body></html>
