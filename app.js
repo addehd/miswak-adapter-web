@@ -34,11 +34,11 @@ const SPEC = [
   { g: 'adv', n: 'slitLen', l: 'Slit length', min: 3, max: 11, step: 0.5, d: 6.5 },
   { g: 'cap', n: 'capFlutes', l: 'Cap flutes', min: 0, max: 16, step: 1, d: 10 },
   { g: 'cap', n: 'capThreadDepth', l: 'Cap thread depth', min: 3, max: 9, step: 0.1, d: 5.0 },
-  { g: 'cap', n: 'capOdBase', l: 'Cap OD base', min: 10, max: 18, step: 0.1, d: 11.9 },
-  { g: 'cap', n: 'capOdTop', l: 'Cap OD top', min: 9.2, max: 18, step: 0.1, d: 11.9 },
+  { g: 'cap', n: 'capOdBase', l: 'Cap OD base', min: 10, max: 18, step: 0.1, d: 12.2 },
+  { g: 'cap', n: 'capOdTop', l: 'Cap OD top', min: 9.2, max: 18, step: 0.1, d: 12.2 },
   { g: 'cap', n: 'capWallMin', l: 'Cap wall over thread', min: 0.4, max: 1.6, step: 0.05, d: 0.95 },
   { g: 'cap', n: 'capProfilePow', l: 'Cap outer curve', min: 0.5, max: 6, step: 0.1, d: 1.0 },
-  { g: 'cap', n: 'capTopLand', l: 'Cap outer extra', min: 0, max: 3, step: 0.1, d: 0.85 },
+  { g: 'cap', n: 'capTopLand', l: 'Cap outer extra', min: 0, max: 3, step: 0.1, d: 0 },
   { g: 'cap', n: 'capHoleClear', l: 'Cap hole clear (H)', min: 0, max: 2, step: 0.1, d: 0.7 },
   { g: 'el', n: 'stemD', l: 'Stem Ø (electric)', min: 6, max: 16, step: 0.1, d: 11 },
   { g: 'el', n: 'stemClear', l: 'Stem clearance', min: 0, max: 0.5, step: 0.05, d: 0.2 },
@@ -359,8 +359,10 @@ function frameHero() {
 function frameClose() {
   const box = new THREE.Box3();
   const meshes = group.children.filter((m) => m.isMesh);
-  // cap + stick live after the handle in assembled mode
-  const focus = meshes.length >= 3 ? meshes.slice(1) : meshes;
+  // cap (matrix locked onto the head) plus the stick if it's shown
+  const cap = meshes.find((m) => m.matrixAutoUpdate === false);
+  const extras = meshes.filter((m) => m.material === matStick || m.material === matFibre);
+  const focus = cap ? [cap, ...extras] : meshes;
   for (const m of focus) box.expandByObject(m);
   if (box.isEmpty()) box.setFromObject(group);
   const c = box.getCenter(new THREE.Vector3());
