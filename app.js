@@ -34,9 +34,10 @@ const SPEC = [
   { g: 'adv', n: 'slitLen', l: 'Slit length', min: 3, max: 11, step: 0.5, d: 6.5 },
   { g: 'cap', n: 'capFlutes', l: 'Cap flutes', min: 0, max: 16, step: 1, d: 10 },
   { g: 'cap', n: 'capThreadDepth', l: 'Cap thread depth', min: 3, max: 8, step: 0.5, d: 5 },
-  { g: 'cap', n: 'capOdBase', l: 'Cap OD base', min: 11, max: 18, step: 0.1, d: 12.4 },
-  { g: 'cap', n: 'capOdTop', l: 'Cap OD top', min: 7.2, max: 16, step: 0.1, d: 10.4 },
-  { g: 'cap', n: 'capTopLand', l: 'Cap top face (height)', min: 0.4, max: 2.0, step: 0.1, d: 0.8 },
+  { g: 'cap', n: 'capOdBase', l: 'Cap OD base', min: 10, max: 16, step: 0.1, d: 11.2 },
+  { g: 'cap', n: 'capOdTop', l: 'Cap OD top', min: 9.2, max: 16, step: 0.1, d: 10.8 },
+  { g: 'cap', n: 'capTopLand', l: 'Cap top face (height)', min: 0.3, max: 2.0, step: 0.1, d: 0.6 },
+  { g: 'cap', n: 'capFingers', l: 'Cap collet fingers', min: 0, max: 12, step: 1, d: 6 },
   { g: 'el', n: 'stemD', l: 'Stem Ø (electric)', min: 6, max: 16, step: 0.1, d: 11 },
   { g: 'el', n: 'stemClear', l: 'Stem clearance', min: 0, max: 0.5, step: 0.05, d: 0.2 },
   { g: 'el', n: 'socketDepth', l: 'Socket depth', min: 8, max: 28, step: 1, d: 18 },
@@ -46,23 +47,20 @@ const SPEC = [
 const GROUPS = { main: null, adv: 'Advanced head / handle', cap: 'Cap', el: 'Electric socket (placeholder)', q: 'Quality' };
 const vals = Object.fromEntries(SPEC.map((s) => [s.n, s.d]));
 const explode = { v: 22 };
-// Cap rim = radial wall around the stick opening (what you see looking down the head). Default 2.35 mm from capOdTop 10.4 and hole Ø5.7.
-// Min 1.0 mm prints reliably in PETG on a 0.4 mm nozzle (2–3 walls). The thread, clamp cone and Ø5 mm bore stay put; only the outer top shrinks.
-const CAP_RIM_MIN = 1.0, CAP_RIM_MAX = 3.0, CAP_RIM_DEFAULT = 2.35;
-const capHoleClear = () => Number(vals.capHoleClear ?? 0.7);
-const holeR = () => Number(vals.miswakD) / 2 + capHoleClear() / 2;
-const capRimOf = (od = Number(vals.capOdTop)) => od / 2 - holeR();
+// Cap rim = radial front lip of the slim ring. Default 1.0 mm so the opening is nearly the inner diameter;
+// inner collet fingers (not the lip) retain the stick. ?cap= still sets this thickness.
+const CAP_RIM_MIN = 0.6, CAP_RIM_MAX = 2.0, CAP_RIM_DEFAULT = 1.0;
+vals.capRim = CAP_RIM_DEFAULT;
+const capRimOf = () => Number(vals.capRim ?? CAP_RIM_DEFAULT);
 function syncCapRimUI() {
   const v = Math.round(capRimOf() * 100) / 100;
-  const r = $('#r_capRim'), n = $('#n_capRim'), odR = $('#r_capOdTop'), odN = $('#n_capOdTop');
+  const r = $('#r_capRim'), n = $('#n_capRim');
   if (r) r.value = v; if (n && document.activeElement !== n) n.value = v;
-  if (odR) odR.value = vals.capOdTop; if (odN && document.activeElement !== odN) odN.value = vals.capOdTop;
 }
 function setCapRim(v) {
   v = Math.min(CAP_RIM_MAX, Math.max(CAP_RIM_MIN, Number(v)));
   if (!isFinite(v)) return;
-  const od = Math.min(2 * (holeR() + v), Number(vals.capOdBase) || 12.4);
-  vals.capOdTop = Math.round(od * 100) / 100;
+  vals.capRim = Math.round(v * 100) / 100;
   syncCapRimUI();
   schedule();
 }
@@ -78,6 +76,7 @@ async function loadKotlin() {
 
 function build(kind) {
   for (const s of SPEC) if (!s.ui) K.setParam(s.n, Number(vals[s.n]));
+  K.setParam('capRim', Number(vals.capRim ?? CAP_RIM_DEFAULT));
   const t0 = performance.now();
   K.generate(kind);
   let pos, idx;
@@ -177,7 +176,7 @@ const matFibre = new THREE.MeshStandardMaterial({ vertexColors: true, roughness:
 function rng32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Port of render/miswak_stick.py. Model frame (mm): axis +X from the head axis (xe,ye,ze); bottom of the stick = bore bottom.
-function buildStick(xe, ye, ze, D, stubLen, boreDepth, capTopX, exposed = 21) {
+function buildStick(xe, ye, ze, D, stubLen, boreDepth, capTopX, exposed = 8) {
   const rnd = rng32(7), R = D / 2, x0 = xe + stubLen - boreDepth;
   const exp = Math.max(0, Number(exposed) || 0);
   // Keep a short bristle tuft even at exposed=0 (just a frayed tip at the cap mouth); shrink it for short sticks.
@@ -224,7 +223,7 @@ function buildStick(xe, ye, ze, D, stubLen, boreDepth, capTopX, exposed = 21) {
   }
   return { body: bodyGeo, fibres: toGeo(BP, BC, BF) };
 }
-const miswakOpt = { on: true, exposed: 21 };  // exposed = mm of stick past the cap (diameter stays MISWAK_D / bore Ø5)
+const miswakOpt = { on: true, exposed: 8 };  // exposed = mm of stick past the cap (diameter stays MISWAK_D / bore Ø5)
 const stick = { geo: null, key: '', shown: false };
 
 function toGeometry(part) {
@@ -457,6 +456,7 @@ function makeUI() {
   $('#variant').addEventListener('change', (e) => { variant = e.target.value; framed = false; refresh(); });
   $('#reset').addEventListener('click', () => {
     for (const s of SPEC) { vals[s.n] = s.d; const r = $('#r_' + s.n), n = $('#n_' + s.n), p = $('#p_' + s.n); if (r) { r.value = s.d; n.value = s.d; } if (p) p.value = s.d; }
+    vals.capRim = CAP_RIM_DEFAULT;
     syncCapRimUI();
     refresh();
   });
