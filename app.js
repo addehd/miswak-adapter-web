@@ -49,8 +49,8 @@ const SPEC = [
 const GROUPS = { main: null, adv: 'Advanced head / handle', cap: 'Cap', el: 'Electric socket (placeholder)', q: 'Quality' };
 const vals = Object.fromEntries(SPEC.map((s) => [s.n, s.d]));
 const explode = { v: 22 };
-// Cap rim / ?cap= = wall thickness of the open threaded ring (no front face). Default 0.55 mm.
-const CAP_RIM_MIN = 0.4, CAP_RIM_MAX = 1.6, CAP_RIM_DEFAULT = 0.95;
+// Cap rim / ?cap= = wall over the thread of the tapered open collar (no front face). 0.90 mm = print/magic-stick-cap-v5.1.stl.
+const CAP_RIM_MIN = 0.4, CAP_RIM_MAX = 1.6, CAP_RIM_DEFAULT = 0.90;
 vals.capRim = CAP_RIM_DEFAULT;
 const capRimOf = () => Number(vals.capRim ?? CAP_RIM_DEFAULT);
 function syncCapRimUI() {
@@ -65,7 +65,7 @@ function setCapRim(v) {
   if (!isFinite(v)) return;
   vals.capRim = Math.round(v * 100) / 100;
   vals.capWallMin = vals.capRim;
-  // Wall floors flute depth only; outer OD stays the pebble barrel (12.8 / 11.4).
+  // Wall floors the tip rim only; the outer taper stays Ø13.3 -> Ø11.6.
   syncCapRimUI();
   schedule();
 }
