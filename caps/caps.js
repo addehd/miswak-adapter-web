@@ -183,7 +183,7 @@ const state = {
   colour: 'forest',
   lock: 'locked',
   view: 'iso',
-  miswak: true,
+  miswak: false,
   exposed: 8,
   design: 0,
   manifest: null,
@@ -298,18 +298,22 @@ function setView(name) {
   if (box.isEmpty()) return;
   const c = box.getCenter(new THREE.Vector3());
   const d = state.manifest.designs[state.design];
+  const exploded = state.lock === 'exploded';
+  const ex = exploded ? Number(d.explode) || 12 : 0;
   // Front view: look straight into the cap hole (head axis +X)
   if (name === 'front') {
-    c.set(capFrontX(d) + 0.6, 0, 0);
+    c.set(capFrontX(d) + 0.6 + ex, 0, 0);
   } else if (name === 'iso') {
-    c.set(capFrontX(d) - 6.5, 0, -1.8);
+    c.set(capFrontX(d) - 2.2 + ex * 0.45, 0, -0.6);
   } else if (name === 'side') {
-    c.set(capFrontX(d) - 5.0, 0, -1.2);
+    c.set(capFrontX(d) - 1.6 + ex * 0.45, 0, -0.4);
   }
   camera.fov = v.fov;
   camera.updateProjectionMatrix();
   const size = box.getSize(new THREE.Vector3());
-  const half = name === 'front' ? Math.max(size.y, size.z) * 0.58 : 15.5;
+  const half = name === 'front'
+    ? Math.max(size.y, size.z) * 0.62
+    : (exploded ? 12.5 : 8.2);
   const dist = half / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   controls.enableDamping = false;
   controls.target.copy(c);
@@ -334,7 +338,8 @@ function fillDesigns() {
     b.dataset.i = String(i);
     b.setAttribute('role', 'option');
     const od = d.front_od_design ?? d.front_od;
-    b.innerHTML = `<span class="n">${d.n}</span><span class="t">${d.name}</span><span class="d">Ø ${Number(od).toFixed(1)} mm</span>`;
+    const len = Number(d.cap_len);
+    b.innerHTML = `<span class="n">${d.n}</span><span class="t">${d.name}</span><span class="d">Ø ${Number(od).toFixed(1)} · ${len.toFixed(1)} mm</span>`;
     b.addEventListener('click', () => selectDesign(i));
     host.appendChild(b);
   });
@@ -351,6 +356,8 @@ async function selectDesign(i) {
   $('#d-blurb').textContent = d.blurb;
   const od = d.front_od_design ?? d.front_od;
   $('#d-od').textContent = Number(od).toFixed(1) + ' mm';
+  const lenEl = $('#d-len');
+  if (lenEl) lenEl.textContent = Number(d.cap_len).toFixed(1) + ' mm';
   const a = $('#dl');
   a.href = d.cap_file;
   a.setAttribute('download', d.id + '-cap.stl');
@@ -360,7 +367,7 @@ async function selectDesign(i) {
     await ensureDesign(d);
     render();
     setView(state.view);
-    status(d.name + ' · watertight STL · front Ø ' + Number(od).toFixed(1) + ' mm');
+    status(d.name + ' · watertight · Ø ' + Number(od).toFixed(1) + ' · ' + Number(d.cap_len).toFixed(1) + ' mm');
   } catch (e) {
     status(e.message, true);
   }
@@ -417,7 +424,10 @@ try {
   if ((q.get('colour') || q.get('color')) && COLOURWAYS[(q.get('colour') || q.get('color')).toLowerCase()]) {
     setColourway((q.get('colour') || q.get('color')).toLowerCase());
   }
-  if (q.get('miswak') === '0') {
+  if (q.get('miswak') === '1') {
+    state.miswak = true;
+    $('#miswak').checked = true;
+  } else {
     state.miswak = false;
     $('#miswak').checked = false;
   }
