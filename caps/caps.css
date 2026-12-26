@@ -1,0 +1,101 @@
+:root {
+  --paper: #f3efe7;
+  --paper-2: #e8e2d6;
+  --ink: #1c1916;
+  --muted: #5c564e;
+  --line: #d9d1c3;
+  --card: #fffcf6;
+  --shadow: 0 18px 50px rgba(40, 32, 22, .08);
+  --radius: 16px;
+}
+* { box-sizing: border-box }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#app { display: flex; height: 100% }
+#panel {
+  width: 380px; min-width: 300px; overflow-y: auto; padding: 18px 18px 28px;
+  background: color-mix(in srgb, var(--paper) 92%, white);
+  border-right: 1px solid var(--line);
+}
+#view { flex: 1; position: relative; background: #d9d4cc }
+canvas { width: 100%; height: 100%; display: block }
+.crumbs { margin: 0 0 10px; font-size: 12px; color: var(--muted) }
+.crumbs a { color: var(--muted); text-decoration: none }
+.crumbs a:hover { color: var(--ink) }
+.kicker {
+  font-size: 11px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); margin: 0 0 6px;
+}
+h1 {
+  font-family: Georgia, "Iowan Old Style", Palatino, serif;
+  font-size: 1.85rem; letter-spacing: -.03em; line-height: 1.1;
+  margin: 0 0 8px; font-weight: 600;
+}
+.lede { color: var(--muted); margin: 0 0 12px; font-size: 13.5px }
+.status { font-size: 12px; color: #7a746c; min-height: 16px; margin-bottom: 10px }
+.status.err { color: #9b2c1a }
+
+.designs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0 12px }
+.designs button {
+  text-align: left; background: var(--card); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px;
+  cursor: pointer; font: inherit; line-height: 1.25;
+}
+.designs button:hover { border-color: #b7aea0 }
+.designs button.on { background: var(--ink); color: #f7f3ec; border-color: var(--ink) }
+.designs .n { display: block; font-size: 10px; font-weight: 700; letter-spacing: .08em; opacity: .7 }
+.designs .t { display: block; font-weight: 650; font-size: 13px }
+.designs .d { display: block; font-size: 11px; opacity: .75 }
+
+.card.current {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 14px 16px; box-shadow: var(--shadow); margin-bottom: 12px;
+}
+.card .num {
+  display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .08em;
+  margin: 0 0 4px; color: var(--muted);
+}
+.card h2 {
+  font-family: Georgia, "Iowan Old Style", Palatino, serif;
+  font-size: 1.25rem; margin: 0 0 2px; font-weight: 600; letter-spacing: -.02em;
+}
+.card .sub { margin: 0 0 8px; font-size: 12px; color: var(--muted) }
+.card .blurb { margin: 0 0 10px; font-size: 13.5px }
+.card .spec {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin: 0 0 12px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13px;
+}
+.card .spec strong { font-variant-numeric: tabular-nums; font-size: 1.05rem }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--ink); color: #f7f3ec; text-decoration: none;
+  border: 0; border-radius: 999px; padding: 9px 14px; font: inherit; font-weight: 650;
+  cursor: pointer; width: 100%;
+}
+.btn:hover { background: #2c2722; color: #fff }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); margin-top: 6px }
+.btn.ghost:hover { background: #fff }
+
+.seg { display: flex; gap: 4px; margin: 8px 0 }
+.seg button {
+  flex: 1; background: #fff; color: var(--ink); border: 1px solid var(--line);
+  border-radius: 999px; padding: 7px 8px; cursor: pointer; font: inherit; font-size: 12.5px;
+}
+.seg button:hover { background: #f7f3ec }
+.seg button.on { background: var(--ink); color: #f7f3ec; border-color: var(--ink) }
+
+.chk { display: block; margin: 12px 0 8px; font-size: 13.5px; cursor: pointer }
+.row { display: flex; align-items: center; gap: 8px; margin: 8px 0 }
+.row label { flex: 1; font-size: 13px }
+select {
+  background: #fff; color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 5px 8px; font: inherit; max-width: 58%;
+}
+.foot { color: var(--muted); font-size: 11.5px; margin: 14px 0 0; line-height: 1.4 }
+
+@media (max-width: 760px) {
+  #app { flex-direction: column-reverse }
+  #panel { width: 100%; height: 52%; border-right: 0; border-top: 1px solid var(--line) }
+  h1 { font-size: 1.45rem }
+}
