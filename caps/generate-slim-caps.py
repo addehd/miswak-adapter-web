@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate five super-slim Magic Stick cap + matching head STLs (size M).
+"""Generate five short open-collar Magic Stick cap + matching head STLs (size M).
 
 Print orientation: +Z along the part axis, XY centred, z=0 at the neck / cap rear.
 Handle is in model coordinates (head axis +X, neck at the origin).
@@ -377,431 +377,237 @@ def make_handle(n_path=90, n_th=96) -> Mesh:
 
 
 # ---------------------------------------------------------------------------
-# Shared head helpers
+# Short open-collar helpers (reference: green tapered ring, both ends open)
 # ---------------------------------------------------------------------------
-def collet_slit(z_start, width=SLIT_W):
-    # angle from the OUTER radius so the gap stays a thin saw-kerf, not a window
-    return slit_fn(z_start, N_SLITS, width, r_ref=4.2)
-
-
 def flare(z, z0, z1, r0, r1):
     t = _smoothstep(z0, z1, z)
     return lerp(r0, r1, t)
 
 
-def chamfer_out(z, z_end, r, ch=0.35):
-    """Drop outer radius over the last `ch` mm (front chamfer)."""
+def chamfer_out(z, z_end, r, ch=0.2):
     t = _smoothstep(z_end - ch, z_end, z)
-    return r - ch * t * 0.85
+    return r - ch * t * 0.7
 
 
-# ---------------------------------------------------------------------------
-# 1. Twist Slim — quarter-turn micro-ring, bayonet
-# ---------------------------------------------------------------------------
-def design_twist_slim():
-    cap_od, cap_len = 9.80, 8.70
-    head_len = 8.40
-    body_r = 3.95          # Ø 7.90
-    tab_h = 0.26           # radial
-    tab_z = 3.20           # tab centre (from neck)
-    tab_half = 0.58
-    tab_half_ang = math.radians(9.5)
-    groove_clear = 0.12
-    wall_inner = body_r + 0.16          # cap inner over body
-    hole_r = MISWAK_D / 2 + 0.22        # tight front opening
-    flute_n, flute_d = 4, 0.16
-    ch = 0.14
-
-    nz = 56
-
-    def head_ro(i, j, z, th):
-        r = flare(z, 0.0, 1.55, NECK_R, body_r)
-        # two tabs
-        for k in (0.0, math.pi):
-            d = abs(math.atan2(math.sin(th - k), math.cos(th - k)))
-            if d < tab_half_ang:
-                tz = abs(z - tab_z)
-                if tz < tab_half:
-                    fade = math.cos(0.5 * math.pi * tz / tab_half) * math.cos(0.5 * math.pi * d / tab_half_ang)
-                    r = max(r, body_r + tab_h * fade)
-        if z > 5.2:
-            r = lerp(r, 3.50, _smoothstep(5.2, head_len, z))
-        r = chamfer_out(z, head_len, r, 0.22)
-        return r
-
-    def head_ri(i, j, z, th):
-        bore_z0 = 1.70
-        if z < bore_z0:
-            return 0.0
-        return _hex_r(th)
-
-    z_h = [head_len * i / (nz - 1) for i in range(nz)]
-    head = lathe_z(z_h, head_ro, head_ri, slit=collet_slit(5.0), close_bottom=True, close_top=True)
-
-    def in_axial_slot(z, th):
-        if z > tab_z + tab_half + 0.22:
-            return False
-        for k in (0.0, math.pi):
-            d = abs(math.atan2(math.sin(th - k), math.cos(th - k)))
-            if d < tab_half_ang + math.radians(2.2):
-                return True
-        return False
-
-    def in_circ_groove(z, th):
-        if abs(z - tab_z) > tab_half + 0.18:
-            return False
-        for k in (0.0, math.pi):
-            # 90° travel from the slot
-            rel = (th - k) % (2 * math.pi)
-            if 0.0 <= rel <= math.pi / 2 + math.radians(4):
-                return True
-        return False
-
-    def cap_ro(i, j, z, th):
-        r = cap_od / 2
-        if 0.45 < z < cap_len - 0.55:
-            for k in range(flute_n):
-                c = 2 * math.pi * k / flute_n + math.pi / flute_n
-                d = abs(math.atan2(math.sin(th - c), math.cos(th - c)))
-                sigma = math.radians(13)
-                r -= flute_d * math.exp(-0.5 * (d / sigma) ** 2)
-        r = chamfer_out(z, cap_len, r, ch)
-        r -= 0.20 * (1 - _smoothstep(0.0, 0.45, z))
-        return r
-
-    def cap_ri(i, j, z, th):
-        # thick front wall so the 3/4 view reads as a face, not a pipe
-        if z > cap_len - 2.35:
-            t = _smoothstep(cap_len - 2.35, cap_len - 0.28, z)
-            return lerp(wall_inner, hole_r, t)
-        r = wall_inner
-        if in_axial_slot(z, th) or in_circ_groove(z, th):
-            r = body_r + tab_h + groove_clear
-        # rear mouth slightly opened so it drops onto the flare
-        if z < 0.55:
-            r = lerp(body_r + 0.42, r, z / 0.55)
-        return r
-
-    z_c = [cap_len * i / (48 - 1) for i in range(48)]
-    cap = lathe_z(z_c, cap_ro, cap_ri, close_bottom=True, close_top=True)
-
-    meta = dict(
-        id="twist-slim", n=1,
-        name="Twist Slim",
-        subtitle="Quarter-Turn Micro-Ring",
-        blurb="A 90° bayonet micro-ring — two tiny tabs, no screw thread. Front is a 9.8 mm halo, flush with the neck.",
-        cap_len=cap_len, head_len=head_len,
-        seat=0.12,          # cap swallows the flare so the neck stays slim
-        explode=18,
-        front_od_design=9.80,
-        hole=2 * hole_r,
-        bore_start=1.70,
-    )
-    return head, cap, meta
+def thread_delta(z, th, z0, z1, pitch=1.05, depth=0.20, inner=False):
+    if not pitch or pitch > 20 or z < z0 or z > z1:
+        return 0.0
+    fade = _smoothstep(z0, z0 + 0.28, z) * (1 - _smoothstep(z1 - 0.28, z1, z))
+    phase = (z / pitch - th / (2 * math.pi)) % 1.0
+    if phase < 0.22:
+        s = 1.0
+    elif phase < 0.50:
+        s = 1.0 - (phase - 0.22) / 0.28
+    elif phase < 0.72:
+        s = 0.0
+    else:
+        s = (phase - 0.72) / 0.28
+    amp = depth * fade
+    return amp * (s - 0.5) * (-1 if inner else 1)
 
 
-# ---------------------------------------------------------------------------
-# 2. Seamless Capsule — full shroud
-# ---------------------------------------------------------------------------
-def design_seamless_capsule():
-    cap_od, cap_len = 10.60, 13.20
-    head_len = 10.80
-    body_r = 4.35
-    ridge_z, ridge_h = 5.10, 0.32
-    hole_r = MISWAK_D / 2 + 0.22
-    nz = 60
-
-    def head_ro(i, j, z, th):
-        r = flare(z, 0.0, 2.1, NECK_R, body_r)
-        # snap ridge
-        d = abs(z - ridge_z)
-        if d < 0.55:
-            r = max(r, body_r + ridge_h * math.cos(0.5 * math.pi * d / 0.55))
-        if z > 7.8:
-            r = lerp(body_r, 3.50, _smoothstep(7.8, head_len, z))
-        return chamfer_out(z, head_len, r, 0.25)
-
-    def head_ri(i, j, z, th):
-        if z < 2.0:
-            return 0.0
-        return _hex_r(th)
-
-    z_h = [head_len * i / (nz - 1) for i in range(nz)]
-    head = lathe_z(z_h, head_ro, head_ri, slit=collet_slit(5.2), close_bottom=True, close_top=True)
-
-    def cap_ro(i, j, z, th):
-        # capsule: rear tapers in to meet the neck, body is Ø10.6, front ogive
-        r_body = cap_od / 2
-        rear = 3.6
-        # bullet rear that visually meets the Ø3.7 neck
-        r_rear = lerp(2.35, r_body, _smoothstep(0.0, rear, z) ** 0.65)
-        r_front = lerp(r_body, r_body - 0.18, _smoothstep(cap_len - 2.8, cap_len, z) ** 1.15)
-        if z < rear:
-            r = r_rear
-        elif z > cap_len - 2.8:
-            r = r_front
-        else:
-            r = r_body
-        return r
-
-    def cap_ri(i, j, z, th):
-        # rear mouth swallows the neck (ID ~4.05) then opens over the head, then front hole
-        if z < 2.4:
-            return lerp(2.02, body_r + 0.22, _smoothstep(0.0, 2.4, z))
-        if z > cap_len - 2.50:
-            return lerp(body_r + 0.22, hole_r, _smoothstep(cap_len - 2.50, cap_len - 0.25, z))
-        r = body_r + 0.22
-        d = abs(z - (ridge_z + 0.85))  # groove sits a little forward of the ridge when seated
-        if d < 0.50:
-            r = body_r + ridge_h + 0.14
-        return r
-
-    z_c = [cap_len * i / (64 - 1) for i in range(64)]
-    cap = lathe_z(z_c, cap_ro, cap_ri, close_bottom=True, close_top=True)
-
-    meta = dict(
-        id="seamless-capsule", n=2,
-        name="Seamless Capsule",
-        subtitle="Full-Shroud",
-        blurb="A deeper cap that slides back to the slim neck and hides the lock. Locked, it reads as one 10.6 mm capsule.",
-        cap_len=cap_len, head_len=head_len,
-        seat=-0.35, explode=18,
-        front_od_design=10.60,
-        hole=2 * hole_r,
-        bore_start=2.00,
-    )
-    return head, cap, meta
+def dash_cut(th, z, z0, z1, n=4, depth=0.10, half_deg=4.2):
+    """Hair-thin axial grip dashes on the outer."""
+    if z < z0 or z > z1:
+        return 0.0
+    zfade = math.sin(math.pi * (z - z0) / max(1e-6, z1 - z0))
+    half = math.radians(half_deg)
+    for k in range(n):
+        c = 2 * math.pi * k / n
+        d = abs(math.atan2(math.sin(th - c), math.cos(th - c)))
+        if d < half:
+            return depth * zfade * math.cos(0.5 * math.pi * d / half)
+    return 0.0
 
 
-# ---------------------------------------------------------------------------
-# 3. Flush Lens Ring — zero overhang, ring sits in the head
-# ---------------------------------------------------------------------------
-def design_flush_lens():
-    od = 10.20
-    head_len = 11.40
-    ring_t = 1.90
-    hole_r = MISWAK_D / 2 + 0.26
-    body_r = od / 2
-    recess_r = body_r             # ring OD matches the head — zero overhang
-    tab_h = 0.22
-    tab_z_local = 0.85            # tabs on the ring's inner, matching head recess
-    nz = 58
+def hex_outer(th, r_circ, k=0.35):
+    t = th % (math.pi / 3) - math.pi / 6
+    r_hex = r_circ * math.cos(math.pi / 6) / max(0.25, math.cos(t))
+    return lerp(r_circ, r_hex, k)
 
-    barrel_r = body_r - 0.58  # ring sits on this; ring OD = body so the rim is flush
-    rebate_z = head_len - ring_t
 
-    def head_ro(i, j, z, th):
-        r = flare(z, 0.0, 2.6, NECK_R, body_r)
-        if z > 2.6:
+def make_collet_head(head_len, body_r, thread_z0, thread_z1, pitch=1.05, tab=None, cone_tip_r=3.20):
+    """Slim threaded/bayonet head. Thread body stays printable; the nose tapers inside the collar."""
+    nz = 48
+    z = [head_len * i / (nz - 1) for i in range(nz)]
+    slit_start = max(1.15, thread_z1 - 0.55)
+
+    def ro(i, j, zz, th):
+        r = flare(zz, 0.0, 0.72, NECK_R, body_r)
+        if zz >= 0.72:
             r = body_r
-        if z >= rebate_z:
-            r = barrel_r
-        return r
+        r += thread_delta(zz, th, thread_z0, thread_z1, pitch=pitch, depth=0.18)
+        if tab:
+            tz, th0, half_z, half_ang, h = tab
+            for k in (th0, th0 + math.pi):
+                d = abs(math.atan2(math.sin(th - k), math.cos(th - k)))
+                if d < half_ang and abs(zz - tz) < half_z:
+                    fade = math.cos(0.5 * math.pi * abs(zz - tz) / half_z) * math.cos(0.5 * math.pi * d / half_ang)
+                    r = max(r, body_r + h * fade)
+        if zz > thread_z1:
+            r = lerp(body_r, cone_tip_r, _smoothstep(thread_z1, head_len, zz))
+        return chamfer_out(zz, head_len, r, 0.16)
 
-    def head_ri(i, j, z, th):
-        if z < 2.15:
+    def ri(i, j, zz, th):
+        if zz < 0.85:
             return 0.0
         return _hex_r(th)
 
-    z_h = [head_len * i / (nz - 1) for i in range(nz)]
-    # solid outer barrel — collet is inside, slits must not punch the silhouette
-    head = lathe_z(z_h, head_ro, head_ri, slit=None, close_bottom=True, close_top=True)
+    return lathe_z(z, ro, ri, slit=slit_fn(slit_start, N_SLITS, 0.40, r_ref=body_r),
+                   close_bottom=True, close_top=True)
 
-    # Thin lens ring: OD = head OD, ID = stick hole, two rim notches, inner L-slots
-    def cap_ro(i, j, z, th):
-        r = recess_r
-        # two tiny rim notches (camera-ring spanner)
-        for k in (0.0, math.pi):
-            d = abs(math.atan2(math.sin(th - k), math.cos(th - k)))
-            if d < math.radians(7.5) and z > ring_t - 0.55:
-                r = min(r, recess_r - 0.42)
-        r = chamfer_out(z, ring_t, r, 0.06)
+
+def make_open_collar(cap_len, r_rear, r_front, r_in_rear, r_in_front, *,
+                     dashes=0, hex_k=0.0, notches=False, bayonet=None,
+                     chamfer=0.18, pitch=1.05, thread=True):
+    """Both-ends-open tapered ring. Inner tapers so the front is a thin circle."""
+    nz = max(28, int(cap_len * 12))
+    z = [cap_len * i / (nz - 1) for i in range(nz)]
+    wall_front = r_front - r_in_front
+    wall_rear = r_rear - r_in_rear
+    assert wall_front >= 0.72, f"front wall {wall_front:.2f} mm too thin"
+    assert wall_rear >= 0.72, f"rear wall {wall_rear:.2f} mm too thin"
+
+    def ro(i, j, zz, th):
+        t = zz / cap_len
+        r = lerp(r_rear, r_front, t ** 0.92)
+        if hex_k:
+            r = hex_outer(th, r, hex_k)
+            r = lerp(r, lerp(r_rear, r_front, t ** 0.92), _smoothstep(cap_len - 0.85, cap_len, zz))
+        if dashes:
+            r -= dash_cut(th, zz, 0.45, cap_len - 0.55, n=dashes, depth=0.11, half_deg=3.6)
+        if notches:
+            for k in (0.0, math.pi):
+                d = abs(math.atan2(math.sin(th - k), math.cos(th - k)))
+                if d < math.radians(8) and zz > cap_len - 1.15:
+                    r -= 0.28 * math.cos(0.5 * math.pi * d / math.radians(8))
+        r = chamfer_out(zz, cap_len, r, chamfer)
+        r -= 0.08 * (1 - _smoothstep(0.0, 0.22, zz))
         return r
 
-    def cap_ri(i, j, z, th):
-        if z > ring_t - 0.55:
-            return hole_r
-        return barrel_r + 0.10
+    def ri(i, j, zz, th):
+        t = zz / cap_len
+        r = lerp(r_in_rear, r_in_front, t ** 0.85)
+        if thread:
+            r += thread_delta(zz, th, 0.35, cap_len - 0.55, pitch=pitch, depth=0.16, inner=True)
+        if bayonet:
+            tz, half_z, half_ang, extra = bayonet
+            in_axial = False
+            in_circ = False
+            for k in (0.0, math.pi):
+                d = abs(math.atan2(math.sin(th - k), math.cos(th - k)))
+                if d < half_ang + math.radians(2) and zz < tz + half_z + 0.15:
+                    in_axial = True
+                rel = (th - k) % (2 * math.pi)
+                if abs(zz - tz) < half_z + 0.12 and 0.0 <= rel <= math.pi / 2 + math.radians(4):
+                    in_circ = True
+            if in_axial or in_circ:
+                r = r + extra
+        if zz < 0.22:
+            r = lerp(r + 0.18, r, zz / 0.22)
+        return r
 
-    z_c = [ring_t * i / (20 - 1) for i in range(20)]
-    cap = lathe_z(z_c, cap_ro, cap_ri, close_bottom=True, close_top=True)
+    return lathe_z(z, ro, ri, close_bottom=True, close_top=True)
 
-    meta = dict(
-        id="flush-lens-ring", n=3,
-        name="Flush Lens Ring",
-        subtitle="Zero-Overhang",
-        blurb="The collet lives inside the head. A 1.9 mm lens ring locks flush — two rim notches, zero outer overhang.",
-        cap_len=ring_t, head_len=head_len,
-        seat=head_len - ring_t, explode=14,
-        front_od_design=10.20,
-        hole=2 * hole_r,
-        bore_start=2.15,
+
+# ---------------------------------------------------------------------------
+# Five short open collars
+# ---------------------------------------------------------------------------
+# Printable collet around the 5 mm hex bore (circumradius ~2.80) is ~0.80 mm.
+BODY_R = BORE_R + 0.80  # ~3.60
+
+
+def design_razor_collar():
+    cap_len, r_rear, r_front = 4.20, 10.88 / 2, 9.28 / 2
+    r_in_front = r_front - 0.80
+    r_in_rear = BODY_R + 0.18
+    seat, head_len = 0.10, 0.10 + cap_len + 0.16
+    head = make_collet_head(head_len, BODY_R, thread_z0=0.40, thread_z1=0.10 + cap_len - 0.40,
+                            cone_tip_r=r_in_front - 0.12)
+    cap = make_open_collar(cap_len, r_rear, r_front, r_in_rear, r_in_front, dashes=4, chamfer=0.14)
+    return head, cap, dict(
+        id="razor-collar", n=1, name="Razor Collar", subtitle="Short open taper",
+        blurb="The tightest, shortest take on the green reference collar — 4.2 mm short, 0.8 mm front wall, four hair-thin grip dashes.",
+        cap_len=cap_len, head_len=head_len, seat=seat, explode=12,
+        front_od_design=9.20, hole=2 * r_in_front, bore_start=0.85,
     )
-    return head, cap, meta
 
 
-# ---------------------------------------------------------------------------
-# 4. Minimal Grip — faceted hex-lite
-# ---------------------------------------------------------------------------
-def design_minimal_grip():
-    cap_od, cap_len = 10.00, 8.85
-    head_len = 9.20
-    body_r = 4.05
-    pitch, tdepth = 1.05, 0.26
-    hole_r = MISWAK_D / 2 + 0.28
-    facet_k = 0.48          # readable hex-lite, still mostly round
-    nz = 58
-
-    def hex_outer(th, r_circ):
-        t = (th) % (math.pi / 3) - math.pi / 6
-        r_hex = r_circ * math.cos(math.pi / 6) / max(0.25, math.cos(t))
-        # ultra-subtle: mostly circle
-        return lerp(r_circ, r_hex, facet_k)
-
-    def thread(z, th, z0, z1, major, inner=False):
-        if z < z0 or z > z1:
-            return 0.0
-        # fade in/out
-        fade = _smoothstep(z0, z0 + 0.45, z) * (1 - _smoothstep(z1 - 0.45, z1, z))
-        phase = (z / pitch - th / (2 * math.pi)) % 1.0
-        # trapezoid 0.22 crest / 0.28 fall / 0.22 root / 0.28 rise
-        if phase < 0.22:
-            s = 1.0
-        elif phase < 0.50:
-            s = 1.0 - (phase - 0.22) / 0.28
-        elif phase < 0.72:
-            s = 0.0
-        else:
-            s = (phase - 0.72) / 0.28
-        amp = tdepth * fade
-        return amp * (s - 0.5) * (-1 if inner else 1)
-
-    def head_ro(i, j, z, th):
-        r = flare(z, 0.0, 1.5, NECK_R, body_r)
-        r += thread(z, th, 1.8, 6.6, body_r)
-        if z > 7.0:
-            r = lerp(body_r, 3.50, _smoothstep(7.0, head_len, z))
-        return chamfer_out(z, head_len, r, 0.26)
-
-    def head_ri(i, j, z, th):
-        if z < 1.65:
-            return 0.0
-        return _hex_r(th)
-
-    z_h = [head_len * i / (nz - 1) for i in range(nz)]
-    head = lathe_z(z_h, head_ro, head_ri, slit=collet_slit(4.7), close_bottom=True, close_top=True)
-
-    def cap_ro(i, j, z, th):
-        r = hex_outer(th, cap_od / 2)
-        t = _smoothstep(cap_len - 1.15, cap_len, z)
-        r = lerp(r, cap_od / 2 - 0.42, t)
-        r -= 0.10 * (1 - _smoothstep(0.0, 0.28, z))
-        return r
-
-    def cap_ri(i, j, z, th):
-        if z > cap_len - 2.20:
-            return lerp(body_r + 0.20, hole_r, _smoothstep(cap_len - 2.20, cap_len - 0.22, z))
-        r = body_r + 0.22
-        r += thread(z, th, 0.7, 5.6, body_r, inner=True)
-        if z < 0.45:
-            r = lerp(body_r + 0.48, r, z / 0.45)
-        return r
-
-    z_c = [cap_len * i / (52 - 1) for i in range(52)]
-    cap = lathe_z(z_c, cap_ro, cap_ri, close_bottom=True, close_top=True)
-
-    meta = dict(
-        id="minimal-grip", n=4,
-        name="Minimal Grip",
-        subtitle="Faceted Hex-Lite",
-        blurb="A 10.0 mm ring with six almost-invisible flats — easy to twist wet — and a crisp bevelled nose.",
-        cap_len=cap_len, head_len=head_len,
-        seat=0.15, explode=18,
-        front_od_design=10.00,
-        hole=2 * hole_r,
-        bore_start=1.65,
+def design_micro_taper():
+    cap_len, r_rear, r_front = 4.50, 10.08 / 2, 8.46 / 2
+    r_in_front = r_front - 0.78
+    r_in_rear = BODY_R + 0.16
+    seat, head_len = 0.10, 0.10 + cap_len + 0.16
+    tab = (1.35, 0.0, 0.38, math.radians(9), 0.20)
+    head = make_collet_head(head_len, BODY_R, thread_z0=0.38, thread_z1=0.10 + cap_len - 0.55,
+                            pitch=None, tab=tab, cone_tip_r=r_in_front - 0.12)
+    cap = make_open_collar(cap_len, r_rear, r_front, r_in_rear, r_in_front, thread=False, chamfer=0.12,
+                           bayonet=(1.15, 0.42, math.radians(9.5), 0.24))
+    return head, cap, dict(
+        id="micro-taper", n=2, name="Micro Taper", subtitle="Quarter-turn paper ring",
+        blurb="Even smaller outer circle, 4.5 mm short. A 90° bayonet keeps the wall paper-thin — no full screw thread.",
+        cap_len=cap_len, head_len=head_len, seat=seat, explode=12,
+        front_od_design=8.40, hole=2 * r_in_front, bore_start=0.80,
     )
-    return head, cap, meta
 
 
-# ---------------------------------------------------------------------------
-# 5. Needle Tip — tapered cone, tiniest front halo
-# ---------------------------------------------------------------------------
-def design_needle_tip():
-    rear_od, front_od, cap_len = 11.00, 8.80, 8.60
-    head_len = 8.80
-    body_r = 4.20
-    hole_r = MISWAK_D / 2 + 0.22   # tight halo
-    nz = 56
-
-    def profile_r(z):
-        t = z / cap_len
-        # sharp visual taper, slightly eased
-        te = t ** 0.82
-        return lerp(rear_od / 2, front_od / 2, te)
-
-    def head_ro(i, j, z, th):
-        # head follows a slightly smaller cone so the cap shrouds it
-        t = z / head_len
-        r = flare(z, 0.0, 1.4, NECK_R, lerp(5.15, 3.85, t))
-        r += 0.24 * math.sin(2 * math.pi * (z / 1.1 - th / (2 * math.pi))) * _smoothstep(1.5, 2.0, z) * (1 - _smoothstep(6.4, 7.2, z)) * 0  # no thread; smooth
-        if z > 6.5:
-            r = lerp(r, 3.40, _smoothstep(6.5, head_len, z))
-        return chamfer_out(z, head_len, r, 0.22)
-
-    def head_ri(i, j, z, th):
-        if z < 1.55:
-            return 0.0
-        return _hex_r(th)
-
-    z_h = [head_len * i / (nz - 1) for i in range(nz)]
-    head = lathe_z(z_h, head_ro, head_ri, slit=collet_slit(4.4), close_bottom=True, close_top=True)
-
-    def cap_ro(i, j, z, th):
-        r = profile_r(z)
-        # two fine recessed grip rings
-        for zc in (cap_len * 0.34, cap_len * 0.58):
-            d = abs(z - zc)
-            if d < 0.42:
-                r -= 0.22 * (0.5 + 0.5 * math.cos(math.pi * d / 0.42))
-        return r
-
-    def cap_ri(i, j, z, th):
-        # inner follows a smaller cone so wall stays ~0.85–1.0 mm
-        r_wall = profile_r(z) - 0.92
-        if z > cap_len - 2.10:
-            return lerp(max(r_wall, hole_r + 0.35), hole_r, _smoothstep(cap_len - 2.10, cap_len - 0.18, z))
-        if z < 0.50:
-            return max(r_wall, body_r + 0.35)
-        # fine matching thread, very shallow
-        phase = (z / 1.1 - th / (2 * math.pi)) % 1.0
-        s = 1.0 if phase < 0.3 else max(0.0, 1.0 - (phase - 0.3) / 0.2) if phase < 0.5 else (0.0 if phase < 0.8 else (phase - 0.8) / 0.2)
-        r = max(body_r + 0.18, r_wall) + 0.14 * (s - 0.5) * _smoothstep(0.6, 1.1, z) * (1 - _smoothstep(6.6, 7.3, z))
-        return r
-
-    z_c = [cap_len * i / (56 - 1) for i in range(56)]
-    cap = lathe_z(z_c, cap_ro, cap_ri, close_bottom=True, close_top=True)
-
-    meta = dict(
-        id="needle-tip", n=5,
-        name="Needle Tip",
-        subtitle="Tapered Cone",
-        blurb="Tapers from 11.0 mm at the neck to an 8.8 mm face — the smallest circular halo around the 5 mm stick.",
-        cap_len=cap_len, head_len=head_len,
-        seat=0.10, explode=18,
-        front_od_design=8.80,
-        hole=2 * hole_r,
-        bore_start=1.55,
+def design_coin_ring():
+    cap_len, r_od = 3.60, 9.68 / 2
+    r_front = r_od
+    r_in_front = r_front - 0.82
+    r_in_rear = BODY_R + 0.16
+    seat, head_len = 0.08, 0.08 + cap_len + 0.14
+    head = make_collet_head(head_len, BODY_R, thread_z0=0.34, thread_z1=0.08 + cap_len - 0.32, pitch=0.95,
+                            cone_tip_r=r_in_front - 0.10)
+    cap = make_open_collar(cap_len, r_od, r_front, r_in_rear, r_in_front, notches=True, chamfer=0.12, pitch=0.95)
+    return head, cap, dict(
+        id="coin-ring", n=3, name="Coin Ring", subtitle="Ultra-short bezel",
+        blurb="A 3.6 mm coin of a collar — chamfered front lip, two tiny finger notches. Barely there when closed.",
+        cap_len=cap_len, head_len=head_len, seat=seat, explode=11,
+        front_od_design=9.60, hole=2 * r_in_front, bore_start=0.75,
     )
-    return head, cap, meta
+
+
+def design_feather_cone():
+    cap_len, r_rear, r_front = 5.00, 10.48 / 2, 8.24 / 2
+    r_in_front = r_front - 0.78
+    r_in_rear = BODY_R + 0.16
+    seat, head_len = 0.10, 0.10 + cap_len + 0.16
+    head = make_collet_head(head_len, BODY_R, thread_z0=0.38, thread_z1=0.10 + cap_len - 0.55, pitch=1.0,
+                            cone_tip_r=r_in_front - 0.10)
+    cap = make_open_collar(cap_len, r_rear, r_front, r_in_rear, r_in_front, chamfer=0.10, pitch=1.0)
+    return head, cap, dict(
+        id="feather-cone", n=4, name="Feather Cone", subtitle="Smooth razor lip",
+        blurb="A totally smooth cone, 5.0 mm short, tapering to an 8.2 mm lip. No notches — the purest front circle.",
+        cap_len=cap_len, head_len=head_len, seat=seat, explode=12,
+        front_od_design=8.20, hole=2 * r_in_front, bore_start=0.80,
+    )
+
+
+def design_slim_hex():
+    cap_len = 4.20
+    r_rear = 9.80 / 2          # circle envelope; hex_k pulls flats to ~9.4 mm
+    r_front = 8.80 / 2
+    r_in_front = r_front - 0.78
+    r_in_rear = BODY_R + 0.16
+    seat, head_len = 0.10, 0.10 + cap_len + 0.16
+    head = make_collet_head(head_len, BODY_R, thread_z0=0.40, thread_z1=0.10 + cap_len - 0.40,
+                            cone_tip_r=r_in_front - 0.12)
+    cap = make_open_collar(cap_len, r_rear, r_front, r_in_rear, r_in_front, hex_k=0.32, chamfer=0.14)
+    return head, cap, dict(
+        id="slim-hex-ring", n=5, name="Slim Hex-Ring", subtitle="Six-flat micro-collar",
+        blurb="A 4.2 mm micro-collar, 9.4 mm across the flats, six ultra-subtle sides and a round thin front circle.",
+        cap_len=cap_len, head_len=head_len, seat=seat, explode=12,
+        front_od_design=8.80, hole=2 * r_in_front, bore_start=0.82,
+    )
 
 
 DESIGNS = (
-    design_twist_slim,
-    design_seamless_capsule,
-    design_flush_lens,
-    design_minimal_grip,
-    design_needle_tip,
+    design_razor_collar,
+    design_micro_taper,
+    design_coin_ring,
+    design_feather_cone,
+    design_slim_hex,
 )
 
 
@@ -827,6 +633,10 @@ def maybe_flip(mesh: Mesh) -> Mesh:
 
 def main():
     os.makedirs(STL, exist_ok=True)
+    for name in os.listdir(STL):
+        if name.endswith(".stl"):
+            os.remove(os.path.join(STL, name))
+
     handle = make_handle()
     maybe_flip(handle)
     ok_h, _ = report("handle-M", handle)
@@ -867,7 +677,7 @@ def main():
             cap_size=[round(cb[3] - cb[0], 3), round(cb[4] - cb[1], 3), round(cb[5] - cb[2], 3)],
             head_size=[round(hb[3] - hb[0], 3), round(hb[4] - hb[1], 3), round(hb[5] - hb[2], 3)],
         )
-        print(f"    front Ø {front:.2f} mm  rear Ø {rear:.2f} mm  seat {meta['seat']}")
+        print(f"    front Ø {front:.2f} mm  rear Ø {rear:.2f} mm  len {meta['cap_len']:.2f}  seat {meta['seat']}")
         manifest["designs"].append(meta)
 
     path = os.path.join(ROOT, "manifest.json")
@@ -881,3 +691,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+
