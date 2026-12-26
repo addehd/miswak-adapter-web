@@ -1,0 +1,173 @@
+{
+  "neckD": 3.7,
+  "miswakD": 5.0,
+  "size": "M",
+  "handle": "stl/handle-M.stl",
+  "designs": [
+    {
+      "id": "twist-slim",
+      "n": 1,
+      "name": "Twist Slim",
+      "subtitle": "Quarter-Turn Micro-Ring",
+      "blurb": "A 90\u00b0 bayonet micro-ring \u2014 two tiny tabs, no screw thread. Front is a 9.8 mm halo, flush with the neck.",
+      "cap_len": 8.7,
+      "head_len": 8.4,
+      "seat": 0.12,
+      "explode": 18,
+      "front_od_design": 9.8,
+      "hole": 5.44,
+      "bore_start": 1.7,
+      "head_file": "stl/twist-slim-head.stl",
+      "cap_file": "stl/twist-slim-cap.stl",
+      "front_od": 9.8,
+      "rear_od": 9.55,
+      "cap_volume_mm3": 211.2,
+      "head_volume_mm3": 223.4,
+      "cap_tris": 30720,
+      "head_tris": 31648,
+      "watertight": true,
+      "cap_size": [
+        9.8,
+        9.8,
+        8.7
+      ],
+      "head_size": [
+        8.42,
+        7.9,
+        8.4
+      ]
+    },
+    {
+      "id": "seamless-capsule",
+      "n": 2,
+      "name": "Seamless Capsule",
+      "subtitle": "Full-Shroud",
+      "blurb": "A deeper cap that slides back to the slim neck and hides the lock. Locked, it reads as one 10.6 mm capsule.",
+      "cap_len": 13.2,
+      "head_len": 10.8,
+      "seat": -0.35,
+      "explode": 18,
+      "front_od_design": 10.6,
+      "hole": 5.44,
+      "bore_start": 2.0,
+      "head_file": "stl/seamless-capsule-head.stl",
+      "cap_file": "stl/seamless-capsule-cap.stl",
+      "front_od": 10.25,
+      "rear_od": 4.99,
+      "cap_volume_mm3": 297.0,
+      "head_volume_mm3": 369.7,
+      "cap_tris": 40960,
+      "head_tris": 34400,
+      "watertight": true,
+      "cap_size": [
+        10.6,
+        10.6,
+        13.2
+      ],
+      "head_size": [
+        9.338,
+        9.338,
+        10.8
+      ]
+    },
+    {
+      "id": "flush-lens-ring",
+      "n": 3,
+      "name": "Flush Lens Ring",
+      "subtitle": "Zero-Overhang",
+      "blurb": "The collet lives inside the head. A 1.9 mm lens ring locks flush \u2014 two rim notches, zero outer overhang.",
+      "cap_len": 1.9,
+      "head_len": 11.4,
+      "seat": 9.5,
+      "explode": 14,
+      "front_od_design": 10.2,
+      "hole": 5.52,
+      "bore_start": 2.15,
+      "head_file": "stl/flush-lens-ring-head.stl",
+      "cap_file": "stl/flush-lens-ring-cap.stl",
+      "front_od": 10.1,
+      "rear_od": 10.2,
+      "cap_volume_mm3": 51.0,
+      "head_volume_mm3": 605.8,
+      "cap_tris": 12800,
+      "head_tris": 33600,
+      "watertight": true,
+      "cap_size": [
+        10.2,
+        10.2,
+        1.9
+      ],
+      "head_size": [
+        10.2,
+        10.2,
+        11.4
+      ]
+    },
+    {
+      "id": "minimal-grip",
+      "n": 4,
+      "name": "Minimal Grip",
+      "subtitle": "Faceted Hex-Lite",
+      "blurb": "A 10.0 mm ring with six almost-invisible flats \u2014 easy to twist wet \u2014 and a crisp bevelled nose.",
+      "cap_len": 8.85,
+      "head_len": 9.2,
+      "seat": 0.15,
+      "explode": 18,
+      "front_od_design": 10.0,
+      "hole": 5.5600000000000005,
+      "bore_start": 1.65,
+      "head_file": "stl/minimal-grip-head.stl",
+      "cap_file": "stl/minimal-grip-cap.stl",
+      "front_od": 9.21,
+      "rear_od": 9.94,
+      "cap_volume_mm3": 165.2,
+      "head_volume_mm3": 267.1,
+      "cap_tris": 33280,
+      "head_tris": 33168,
+      "watertight": true,
+      "cap_size": [
+        10.0,
+        9.357,
+        8.85
+      ],
+      "head_size": [
+        8.36,
+        8.36,
+        9.2
+      ]
+    },
+    {
+      "id": "needle-tip",
+      "n": 5,
+      "name": "Needle Tip",
+      "subtitle": "Tapered Cone",
+      "blurb": "Tapers from 11.0 mm at the neck to an 8.8 mm face \u2014 the smallest circular halo around the 5 mm stick.",
+      "cap_len": 8.6,
+      "head_len": 8.8,
+      "seat": 0.1,
+      "explode": 18,
+      "front_od_design": 8.8,
+      "hole": 5.44,
+      "bore_start": 1.55,
+      "head_file": "stl/needle-tip-head.stl",
+      "cap_file": "stl/needle-tip-cap.stl",
+      "front_od": 8.83,
+      "rear_od": 11.0,
+      "cap_volume_mm3": 183.6,
+      "head_volume_mm3": 338.7,
+      "cap_tris": 35840,
+      "head_tris": 32208,
+      "watertight": true,
+      "cap_size": [
+        11.0,
+        11.0,
+        8.6
+      ],
+      "head_size": [
+        9.875,
+        9.875,
+        8.8
+      ]
+    }
+  ]
+}
